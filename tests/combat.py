@@ -32,14 +32,14 @@ def test_combat():
           document.getElementById('attack-btn').click();
         }""")
         check = page.evaluate
-        assert check("bomb!==null && !canWalk(4,4,W)")
+        assert check("bombs.length===1 && !canWalk(4,4,W)")
         assert check("advance(89); blocked(3,4) && crabActive")
         assert check("advance(5); !crabActive && !batActive && !blocked(3,4)")
         assert check("advance(8); bossHP===bossMaxHP-3 && monster.x===8")
         assert check("monster2Active && blocked(2,4) && canWalk(4,4,W)")
         assert check("inLevelItems.some(i=>i.x===3&&i.y===4&&i.powId==='speed')")
         assert check("plantBomb();advance(102);!blocked(2,4)")
-        assert check("initLevel();!bomb&&!waves.length&&!flames.length")
+        assert check("initLevel();!bombs.length&&!waves.length&&!flames.length")
         # Duas bombas em série, com mudança de direção na segunda.
         page.evaluate("""()=>{
           level=1;initLevel();obstacles.clear();grid.fill(0);
@@ -142,6 +142,28 @@ def test_combat():
             if(h.id==='neve'&&freezeTimer!==420)throw Error('Gelo');
             if(h.id==='nox'&&(player.x!==6||hiddenUntil-frame!==300))throw Error('Salto');
           }
+        }""")
+        page.evaluate("""()=>{
+          training={};activeSkin='fairy';level=1;initLevel();
+          addXP(350);renderTraining();
+          const choose=s=>document.querySelector(s).click();
+          choose('[data-branch="2"]');choose('[data-branch="2"]');
+          choose('[data-branch="0"]');choose('[data-gear="2"]');
+          if(available(profile())||stepFrames()!==11)throw Error('Talentos');
+          activeSkin='tico';
+          if(profile().xp||talentRank(2)||equipped(2))throw Error('Dados compartilhados');
+          if(!loadGame()||!equipped(2)||talentRank(2)!==2||skillRank(currentHero())!==3)
+            throw Error('Progresso ou loja perdido');
+          obstacles.clear();traps=[];grid.fill(0);
+          for(let x=0;x<8;x++)grid[x]=E|(x?W:0);
+          for(let x=0;x<4;x++){player={x,y:0};plantBomb();plantBomb();frame+=10;}
+          if(bombs.length!==3)throw Error('Capacidade');
+          advance(58);
+          if(bombs.length||!waves.some(w=>w.left===4))throw Error('Reação em cadeia');
+          choose('#refund');choose('[data-branch="1"]');choose('[data-gear="0"]');
+          traps=[{...player,hit:false}];portals=[];stamina=100;afterMove();
+          if(stamina!==73||available(profile())!==2||stepFrames()!==11||talentRank(2))
+            throw Error('Resistência ou redistribuição');
         }""")
         browser.close()
         server.shutdown()

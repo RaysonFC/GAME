@@ -146,7 +146,7 @@ function saveGame(){
   try{
     localStorage.setItem(SAVE_KEY,JSON.stringify({
       level:campaign.unlocked,campaign,score,lives,achCoinTotal,achState,achSecretCount,achPerfectStreak,
-      xp,shopUpgrades,unlockedSkins,activeSkin,permanentCoins,
+      xp,training,shopUpgrades,unlockedSkins,activeSkin,permanentCoins,
       ranking:getRanking(), ts:Date.now()
     }));
   }catch(e){console.warn('Save failed',e);}
@@ -157,7 +157,7 @@ function loadGame(){
     const d=JSON.parse(raw);
     level=restoreCampaign(d); score=d.score||0; lives=d.lives||3; achCoinTotal=d.achCoinTotal||0;
     achState=d.achState||{}; achSecretCount=d.achSecretCount||0; achPerfectStreak=d.achPerfectStreak||0;
-    xp=d.xp||0; shopUpgrades=d.shopUpgrades||{}; unlockedSkins=d.unlockedSkins||['fairy'];
+    training=d.training||{};xp=d.xp||0; shopUpgrades=d.shopUpgrades||{}; unlockedSkins=d.unlockedSkins||['fairy'];
     activeSkin=d.activeSkin||'fairy'; permanentCoins=d.permanentCoins||0;
     if(d.ranking&&!localStorage.getItem('lm_ranking')) saveRanking(d.ranking);
     return true;
@@ -171,7 +171,7 @@ function scheduleSave(){ clearTimeout(saveTimer); saveTimer=setTimeout(saveGame,
 let xp=0;
 const XP_REWARDS={ key:15, coin:5, secret:10, levelComplete:50, boss:120, daily:80 };
 function addXP(amt,wx,wy){
-  xp+=amt; updateXPBar();
+  xp+=amt;trainHero(amt);updateXPBar();
   if(wx!==undefined){ spawnXPFloat('+'+amt+'XP',wx,wy); }
 }
 function updateXPBar(){
@@ -260,13 +260,14 @@ function checkSkinUnlocks(){
   SKINS.forEach(s=>{ if(!s.skill&&!unlockedSkins.includes(s.id)&&s.reqCheck()){ unlockedSkins.push(s.id); showToast('\ue02a Skin desbloqueada: '+s.name+'!'); scheduleSave(); } });
 }
 function renderSkins(){
+  updateTrainingButton();
   const body=document.getElementById('skin-body'); if(!body) return;
   body.innerHTML=SKINS.map(s=>{
     const unlocked=s.skill||unlockedSkins.includes(s.id),active=activeSkin===s.id;
     return `<button class="skin-card${active?' active':''}${!unlocked?' locked':''}" data-id="${s.id}"
       style="--accent:${s.color||'#c084fc'}" aria-pressed="${active}" ${unlocked?'':'disabled'}>
       ${s.skill?portrait(s):'<span class="skin-emoji">'+s.glyph+'</span>'}
-      <span class="skin-name">${s.name}${s.skill?' · Nv '+(skillRank(s)+1):''}</span>
+      <span class="skin-name">${s.name}${s.skill?' · Poder '+(skillRank(s)+1):''}</span>
       <span class="skin-req">${s.req}${s.skill?'<br>'+skillStats(s).summary:''}</span>
       <span class="skin-badge">${active?'\ue01b Ativo':unlocked?'Usar':'\ue002'}</span>
     </button>`;
@@ -276,7 +277,7 @@ function renderSkins(){
       if(activeSkin!==el.dataset.id){
         activeSkin=el.dataset.id;
         wallSkill=null;bubble=false;hiddenUntil=0;
-        syncHero();saveGame();
+        syncHero();syncBombButton();saveGame();
       }
       closeSkins();
     });
@@ -878,7 +879,7 @@ function tickGame(){
 function hitPlayer(){
   if(gameState!=='playing')return;
   if(hiddenUntil>frame||frame<invulnerableUntil)return;
-  invulnerableUntil=frame+60;
+  invulnerableUntil=frame+(equipped(1)?120:60);
   if(bubble){
     bubble--;hiddenUntil=frame+60;
     burst('magic',player.x,player.y);playNotes(930,610);showIG('Bolha absorveu o ataque');
@@ -939,7 +940,7 @@ function afterMove(){
   // Portals
   for(const p of portals){if((player.x===p.ax&&player.y===p.ay)||(player.x===p.bx&&player.y===p.by)){const tx=player.x===p.ax?p.bx:p.ax,ty=player.y===p.ay?p.by:p.ay;player.x=tx;player.y=ty;spawnFloat('\ue020+20',player.x,player.y);score+=Math.round(20*mult);document.getElementById('score-val').textContent=score;break;}}
   // Traps
-  for(const tr of traps){if(!tr.hit&&player.x===tr.x&&player.y===tr.y){tr.hit=true;burst('bomb',tr.x,tr.y);stamina=Math.max(0,stamina-35);spawnFloat('-35\ue010',player.x,player.y);_dailyNoHit=false;if(stamina<=0&&lives>1){lives--;document.getElementById('lives-val').textContent=lives;player={x:0,y:0};}}}
+  for(const tr of traps){if(!tr.hit&&player.x===tr.x&&player.y===tr.y){tr.hit=true;burst('bomb',tr.x,tr.y);const drain=35-8*talentRank(1);stamina=Math.max(0,stamina-drain);spawnFloat('-'+drain+'\ue010',player.x,player.y);_dailyNoHit=false;if(stamina<=0&&lives>1){lives--;document.getElementById('lives-val').textContent=lives;player={x:0,y:0};}}}
   checkExit();
 }
 function checkExit(){

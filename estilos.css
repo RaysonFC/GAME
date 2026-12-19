@@ -704,3 +704,25 @@ body .ov-title{letter-spacing:0;text-shadow:0 3px #a34c20,0 6px #391929,3px 6px 
 #hero-ability::after{content:attr(data-rank);position:absolute;top:1px;right:3px;color:#ffda69;font-size:12px}
 #shop-body .shop-buy-btn:disabled{opacity:1;background:#352940;color:#decda9;cursor:default}
 #shop-body .shop-level{color:#ffce67;font-size:12px}
+
+#train-hero,#training button{padding:9px;border:1px solid #865d96;background:#342245;color:#ffe9b6;font-size:14px;cursor:pointer}
+#train-hero{margin:8px 14px 0;background:#573273;border:2px solid #edbc74}
+#training{margin:auto;width:min(94vw,420px);max-height:94dvh;padding:16px;background:#191127;color:#fff1cf;border:3px solid var(--accent);overflow:auto;overscroll-behavior:contain}
+#training::backdrop{background:#08031ce8}
+#training-close{position:absolute;right:8px;top:8px}
+#training header{display:flex;align-items:center;gap:8px}
+#training .portrait{width:20%}
+#training h2{font-size:20px}
+#training h3{font-size:17px;margin-top:14px;color:var(--accent)}
+#training p,#training small{display:block;color:#d2c2e4;font-size:13px;line-height:1.35;margin:4px 0}
+.train-meter{height:8px;background:#493557}
+.train-meter div{height:100%;background:var(--accent)}
+.branches{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;padding-top:10px}
+#training .branches button{display:flex;flex-direction:column;align-items:center;padding:9px 3px;gap:3px}
+.branches span{margin-top:auto}
+.branches i{display:inline-block;width:13px;height:13px;background:#170e25;border:2px solid #896897;margin:3px}
+.branches i.lit{background:var(--accent)}
+#training button:disabled{cursor:default;background:#251b33;color:#b2a2c4}
+#training #refund{width:100%;margin-top:6px}
+#training [data-gear]{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;margin-top:6px}
+#training [aria-pressed=true]{border-color:var(--accent);color:var(--accent)}

@@ -3,7 +3,7 @@ const fuseFrames=90, blastRange=3;
 const obstacles=new Map();
 const attackButton=document.getElementById('attack-btn');
 const attackLabel=document.getElementById('attack-label');
-let bomb=null, waves=[], flames=[];
+let bombs=[], waves=[], flames=[];
 function blocked(x,y){return obstacles.has(idx(x,y));}
 function canWalk(x,y,d){return canMove(x,y,d)&&!blocked(x+DX[d],y+DY[d]);}
 function enemies(){
@@ -15,10 +15,9 @@ function nearestEnemy(){
   return enemies().sort((a,b)=>distance(a)-distance(b))[0];
 }
 function initCombat(occupied){
-  bomb=null;waves=[];flames=[];
+  bombs=[];waves=[];flames=[];
   resetAttacks();
-  attackButton.disabled=false;
-  attackLabel.textContent='Bomba';
+  syncBombButton();
   const reserved=new Set([...occupied,...enemies(),...secrets.flatMap(s=>[{x:s.ax,y:s.ay},{x:s.bx,y:s.by}])]
     .map(p=>idx(p.x,p.y)));
   // Deixa uma saída livre para o único adversário da fase.
@@ -39,24 +38,37 @@ function initCombat(occupied){
     obstacles.set(idx(pos.x,pos.y),{...pos,stone,loot});
   }
 }
+function syncBombButton(){
+  const capacity=1+talentRank(2),left=capacity-bombs.length;
+  attackButton.disabled=left<=0;
+  const seconds=bombs.length?Math.max(0,bombs[0].due-frame)/60:0;
+  attackLabel.textContent=left<=0?seconds.toFixed(1).replace('.',',')+' s':
+    capacity===1?'Bomba':left+'/'+capacity;
+}
 function plantBomb(){
-  if(gameState!=='playing'||bomb||waves.length)return;
+  if(gameState!=='playing'||bombs.length>=1+talentRank(2))return;
+  if(bombs.some(b=>b.x===player.x&&b.y===player.y))return;
   closeDialog();
-  bomb={x:player.x,y:player.y,due:frame+fuseFrames};
-  attackButton.disabled=true;
-  attackLabel.textContent='1,5 s';
+  bombs.push({x:player.x,y:player.y,due:frame+fuseFrames,range:blastRange+Number(equipped(2))});
+  syncBombButton();
   playNotes(330,440);
 }
 attackButton.addEventListener('click',plantBomb);
-function spreadBlast(x,y){
+function spreadBlast(x,y,range=blastRange){
   soundEffect('bomb');
   const source={hitBoss:false};
   for(const dir of [N,S,E,W]){
-    waves.push({dir,x,y,due:frame+4,left:blastRange,source});
+    waves.push({dir,x,y,due:frame+4,left:range,source});
   }
   return source;
 }
 function blastCell(x,y,source){
+  const planted=bombs.findIndex(b=>b.x===x&&b.y===y);
+  if(planted>=0){
+    const [b]=bombs.splice(planted,1);
+    spreadBlast(x,y,b.range);
+    syncBombButton();
+  }
   // Consome a armadilha antes de propagar, inclusive em cadeias circulares.
   const trap=traps.find(t=>!t.hit&&t.x===x&&t.y===y);
   if(trap){
@@ -97,16 +109,14 @@ function blastCell(x,y,source){
 }
 function tickCombat(){
   flames=flames.filter(f=>frame-f.start<18);
-  if(bomb){
-    const remaining=bomb.due-frame;
-    if(remaining%6===0)attackLabel.textContent=(remaining/60).toFixed(1).replace('.',',')+' s';
-    if(remaining===48||remaining===18)playNotes(660);
-    if(remaining<=0){
-      const {x,y}=bomb;
-      bomb=null;
-      blastCell(x,y,spreadBlast(x,y));
-      attackLabel.textContent='...';
+  if(bombs.length){
+    while(bombs.length&&bombs[0].due<=frame){
+      const {x,y,range}=bombs.shift();
+      blastCell(x,y,spreadBlast(x,y,range));
+      syncBombButton();
     }
+    if(bombs.some(b=>[48,18].includes(b.due-frame)))playNotes(660);
+    if(frame%6===0)syncBombButton();
   }
   if(!waves.length)return;
   // Novas explosões entram na próxima rodada, sem perder as ondas em curso.
@@ -117,10 +127,6 @@ function tickCombat(){
     if(!canMove(w.x,w.y,w.dir))continue;
     w.x+=DX[w.dir];w.y+=DY[w.dir];w.due+=4;
     if(blastCell(w.x,w.y,w.source)&&--w.left>0)waves.push(w);
-  }
-  if(!waves.length&&!bomb){
-    attackButton.disabled=false;
-    attackLabel.textContent='Bomba';
   }
 }
 
@@ -154,8 +160,7 @@ function drawBlock({x,y,stone}){
 }
 function drawCombat(){
   for(const block of obstacles.values())drawBlock(block);
-  if(bomb){
-    const {x,y,due}=bomb;
+  for(const {x,y,due} of bombs){
     drawObject(2,x,y,.78,{glow:'#ff5000'});
     ctx.save();
     ctx.translate((x+.5)*CELL,(y+.5)*CELL);

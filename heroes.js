@@ -150,7 +150,7 @@ function sprite(c,h,x,y,size){
 const walkAtlas=new Image();
 walkAtlas.src='steps.png';
 let stride=null,lead=1,facing=null;
-function stepFrames(){return speedTimer>0?7:12;}
+function stepFrames(){return (speedTimer>0?7:12)-talentRank(0)-Number(equipped(0));}
 function beginStride(dir){
   facing=dir;lead=-lead;
   stride={x:player.x,y:player.y,dir,start:frame,duration:stepFrames()};

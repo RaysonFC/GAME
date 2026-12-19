@@ -343,7 +343,7 @@ function drawLighting(pose){
   lamps=inLevelItems.filter(item=>!item.collected&&item.powId==='torch')
     .map(item=>({x:(item.x+.5)*CELL,y:(item.y+.5)*CELL,r:1.55}));
   if(torchActive)lamps.push({x:pose.x,y:pose.y,r:3.4});
-  if(bomb)lamps.push({x:(bomb.x+.5)*CELL,y:(bomb.y+.5)*CELL,r:.9});
+  for(const bomb of bombs)lamps.push({x:(bomb.x+.5)*CELL,y:(bomb.y+.5)*CELL,r:.9});
   for(const flame of flames)lamps.push({x:(flame.x+.5)*CELL,y:(flame.y+.5)*CELL,r:1.25});
   ctx.save();
   for(const {x,y,r} of lamps){
