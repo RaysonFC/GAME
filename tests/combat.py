@@ -165,6 +165,27 @@ def test_combat():
           if(stamina!==73||available(profile())!==2||stepFrames()!==11||talentRank(2))
             throw Error('Resistência ou redistribuição');
         }""")
+        page.evaluate("""async ()=>{
+          await extras.decode();
+          level=10;xp=500;achPerfectStreak=5;achCoinTotal=50;
+          achState.boss_kill=true;
+          for(let i=0;i<10;i++)achState['test'+i]=true;
+          checkSkinUnlocks();renderSkins();
+          const cards=document.querySelectorAll('.skin-card:not(:disabled) .extra');
+          if(cards.length!==8)throw Error('Desbloqueio');
+          for(const card of cards){
+            card.click();initLevel();
+            if(!document.querySelector('#hud-portrait .extra'))throw Error('Retrato');
+            for(const d of [N,S,W,E]){
+              player={x:4,y:5};beginStride(d);
+              player.x+=DX[d];player.y+=DY[d];frame+=5;
+              if(!Number.isFinite(heroPose().x))throw Error('Passo inválido '+activeSkin);
+              draw();
+            }
+            recordingMoves=[{px:1,py:1,mx:-1,my:-1,skin:activeSkin}];
+            saveReplay();drawReplayFrame(0);
+          }
+        }""")
         browser.close()
         server.shutdown()
 

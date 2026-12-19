@@ -18,17 +18,46 @@ function skillStats(h,rank=skillRank(h)){
 }
 const atlas=new Image();
 atlas.src='heroes.png';
+const extras=new Image();
+extras.src='extras.png';
+function skinFor(id){return SKINS.find(s=>s.id===id)||heroes[0];}
+function drawExtra(c,skin,x,y,size,phase=null){
+  if(!extras.naturalWidth)return;
+  const col=skin.extra%4,row=Math.floor(skin.extra/4);
+  const sx=Math.round(col*extras.naturalWidth/4),sy=Math.round(row*extras.naturalHeight/2);
+  const side=Math.floor(extras.naturalWidth/4);
+  const floating=skin.id==='ghost';
+  const walk=phase===null?0:Math.sin(phase*Math.PI);
+  const lift=floating?size*(.06+.05*Math.sin(frame*.13)):walk*size*.04;
+  c.save();
+  c.translate(Math.round(x),Math.round(y-lift));
+  if(phase!==null&&facing===W)c.scale(-1,1);
+  const left=-Math.round(size/2),top=-Math.round(size/2);
+  if(!walk||floating){
+    c.drawImage(extras,sx,sy,side,side,left,top,size,size);
+  }else{
+    const cut=Math.floor(side*.8),ankle=Math.round(size*.8),half=Math.floor(size/2);
+    c.drawImage(extras,sx,sy,side,cut,left,top,size,ankle);
+    for(let i=0;i<2;i++){
+      const bend=(i===0)===(lead===1)?Math.round(walk*size*.11):0;
+      c.drawImage(extras,sx+i*side/2,sy+cut,side/2,side-cut,left+i*half,top+ankle,
+        i?size-half:half,size-ankle-bend);
+    }
+  }
+  c.restore();
+}
 const ability=document.getElementById('hero-ability');
 let readyAt=0,hiddenUntil=0,wallSkill=null,bubble=false;
 function currentHero(){return heroes.find(h=>h.id===activeSkin);}
 function portrait(h){
+  if(h.extra!==undefined)return `<span class="portrait extra" style="background-position:${h.extra%4*100/3}% ${h.extra>=4?100:0}%"></span>`;
   return '<span class="portrait" style="background-position:'+((h.slot%3)*50)+'% '+(h.slot>=3?100:0)+'%"></span>';
 }
 function syncHero(){
   const h=currentHero();
   const name=h?.name||SKINS.find(s=>s.id===activeSkin)?.name||'Luma';
-  document.getElementById('hud-portrait').innerHTML=h?portrait(h):getPlayerGlyph();
-  document.getElementById('choose-hero').innerHTML=(h?portrait(h):getPlayerGlyph())+name+' · Trocar';
+  document.getElementById('hud-portrait').innerHTML=portrait(skinFor(activeSkin));
+  document.getElementById('choose-hero').innerHTML=(portrait(skinFor(activeSkin)))+name+' · Trocar';
   document.getElementById('dialog-speaker').textContent=name;
   ability.hidden=!h;
   if(h)ability.dataset.rank=skillRank(h)+1;
@@ -202,22 +231,19 @@ function drawWalkFrame(h,size,phase){
 }
 function drawHero(x,y,phase){
   const h=currentHero();
-  if(!h||!atlas.naturalWidth){
-    // Trajes bônus usam os pictogramas do jogo e o mesmo ciclo de passos.
+  if(!h){
+    const skin=skinFor(activeSkin);
+    if(skin.extra===undefined)return;
     ctx.save();
-    ctx.translate(Math.round(x),Math.round(y+CELL*.18));
+    ctx.translate(Math.round(x),Math.round(y+CELL*.185));
     castFloorShadow(x,y);
-    const lift=Math.round(Math.sin(Math.PI*phase)*CELL*.08);
-    ctx.fillStyle='#ffbf51';
-    for(const foot of [-1,1]){
-      ctx.fillRect(Math.round(foot*CELL*.1)-2,foot===lead?-lift:0,5,3);
-    }
-    ctx.scale(facing===W?-1:1,1);
-    ctx.fillStyle='#23112f';em(0,-CELL*.2-lift,CELL*.69,getPlayerGlyph());
-    ctx.fillStyle=facing===N?'#b6a7fc':'#ffde80';
-    em(0,-CELL*.24-lift,CELL*.65,getPlayerGlyph());
+    ctx.fillStyle='#0007';
+    ctx.beginPath();ctx.ellipse(0,0,CELL*.22,CELL*.045,0,0,Math.PI*2);ctx.fill();
+    const side=Math.round(CELL*(skin.id==='ghost'?.66:.73));
+    drawExtra(ctx,skin,0,-side*.44,side,phase);
     ctx.restore();return;
   }
+  if(!atlas.naturalWidth)return;
   const size=Math.round(CELL*.74);
   const floorY=Math.floor(y+CELL*.185);
   ctx.save();

@@ -12,7 +12,7 @@ function profile(){
 function pointsEarned(p){return Math.min(6,Math.floor(p.xp/xpStep));}
 function available(p){return pointsEarned(p)-p.ranks.reduce((a,b)=>a+b,0);}
 function talentRank(i){return currentHero()?profile().ranks[i]:0;}
-function equipped(i){return currentHero()&&profile().gear===i;}
+function equipped(i){return !!currentHero()&&profile().gear===i;}
 function trainHero(amount){
   const h=currentHero();
   if(!h)return;
