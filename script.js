@@ -82,7 +82,7 @@ window.addEventListener('appinstalled', () => {
 // CONSTANTS
 // ═══════════════════════════════════════════════════════════
 let ROWS=11;
-const COLS=13,N=1,S=2,E=4,W=8;
+const COLS=9,N=1,S=2,E=4,W=8;
 const DX={[E]:1,[W]:-1,[N]:0,[S]:0};
 const DY={[N]:-1,[S]:1,[E]:0,[W]:0};
 const OPP={[N]:S,[S]:N,[E]:W,[W]:E};
@@ -564,13 +564,13 @@ function buildInLevelItems(excl){
 function initLevel(){
   // A orientação pode mudar durante a partida sem alterar as paredes já geradas.
   const size=Math.max(1,Math.floor((canvas.width-20)/COLS));
-  ROWS=canvas.height>canvas.width ? Math.min(26,Math.max(11,Math.floor((canvas.height-276)/size))) : 11;
+  ROWS=canvas.height>canvas.width ? Math.min(13,Math.max(9,Math.round((canvas.height-276)/size))) : 9;
   resizeCanvas();
   bursts.length=0;
   resetHero();
   genMaze();
   // Acrescenta atalhos proporcionais à área extra das telas altas.
-  for(let i=11;i<ROWS;i++){
+  for(let i=9;i<ROWS;i++){
     const x=Math.floor(Math.random()*(COLS-1)),y=Math.floor(Math.random()*(ROWS-1));
     const d=Math.random()<.5?E:S;
     grid[idx(x,y)]|=d;
@@ -588,7 +588,7 @@ function initLevel(){
   if(level>=3){monster2={x:COLS-1,y:0};monster2Timer=0;monster2Active=true;}else{monster2Active=false;monster2={x:-99,y:-99};}
 
   secrets=[];
-  for(let i=0;i<Math.min(4+level*2,16);i++){let ax,ay,bx,by,dir,t=0;do{ax=Math.floor(Math.random()*(COLS-2))+1;ay=Math.floor(Math.random()*(ROWS-2))+1;dir=[N,S,E,W][Math.floor(Math.random()*4)];bx=ax+DX[dir];by=ay+DY[dir];t++;}while(t<50&&(bx<0||bx>=COLS||by<0||by>=ROWS||(grid[idx(ax,ay)]&dir)||secrets.some(s=>s.ax===ax&&s.ay===ay)));if(t<50&&bx>=0&&bx<COLS)secrets.push({ax,ay,bx,by,dir});}
+  for(let i=0;i<Math.min(3+level,Math.floor(COLS*ROWS/12));i++){let ax,ay,bx,by,dir,t=0;do{ax=Math.floor(Math.random()*(COLS-2))+1;ay=Math.floor(Math.random()*(ROWS-2))+1;dir=[N,S,E,W][Math.floor(Math.random()*4)];bx=ax+DX[dir];by=ay+DY[dir];t++;}while(t<50&&(bx<0||bx>=COLS||by<0||by>=ROWS||(grid[idx(ax,ay)]&dir)||secrets.some(s=>s.ax===ax&&s.ay===ay)));if(t<50&&bx>=0&&bx<COLS)secrets.push({ax,ay,bx,by,dir});}
 
   portals=[];const nP=Math.min(1+Math.floor(level/2),4),pC=['#a855f7','#06b6d4','#f59e0b','#10b981'];
   // Portais em becos sem saída preservam o caminho normal até cada objetivo.
@@ -715,11 +715,11 @@ function draw(){
   if(crabActive&&crab.x>=0){ctx.save();if(freezeActive)ctx.globalAlpha=.4;ctx.shadowColor='#fb923c';ctx.shadowBlur=16;em(crab.x*CELL+CELL/2,crab.y*CELL+CELL/2,CELL*.85,'🦀');ctx.restore();}
   if(batActive&&bat.x>=0){ctx.save();if(freezeActive)ctx.globalAlpha=.4;ctx.shadowColor='#a855f7';ctx.shadowBlur=14;const batBob=Math.sin(t*.3)*3;em(bat.x*CELL+CELL/2,bat.y*CELL+CELL/2+batBob,CELL*.82,'🦇');ctx.restore();}
   // Player
-  const {x:ppx,y:ppy,swing}=heroPose();
+  const {x:ppx,y:ppy,phase}=heroPose();
   if(speedTimer>0){ctx.save();ctx.globalAlpha=.15+.07*Math.sin(t*.4);ctx.fillStyle='#f7c948';ctx.beginPath();ctx.arc(ppx,ppy,CELL*.7,0,Math.PI*2);ctx.fill();ctx.restore();}
   if(passivePowers.has('shield')){ctx.save();ctx.globalAlpha=.25+.1*Math.sin(t*.2);ctx.strokeStyle='#6366f1';ctx.lineWidth=2;ctx.beginPath();ctx.arc(ppx,ppy,CELL*.55,0,Math.PI*2);ctx.stroke();ctx.restore();}
   if(radarTimer>0){ctx.save();ctx.globalAlpha=.12+.08*Math.sin(t*.2);ctx.strokeStyle='#ef4444';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(ppx,ppy,CELL*.8*(0.9+0.1*Math.sin(t*.1)),0,Math.PI*2);ctx.stroke();ctx.restore();}
-  drawHero(ppx,ppy,swing);
+  drawHero(ppx,ppy,phase);
   drawRadarBeam(ppx,ppy);
   // Monsters
   if(monster.x>=0){const mpx=monster.x*CELL+CELL/2,mpy=monster.y*CELL+CELL/2;ctx.save();if(freezeActive)ctx.globalAlpha=.4;ctx.shadowColor='#ff2244';ctx.shadowBlur=20;em(mpx+Math.sin(t*.22)*2,mpy,CELL*.9,'👻');ctx.restore();if(freezeActive){ctx.save();em(mpx,mpy-CELL*.5,CELL*.5,'❄️');ctx.restore();}}
@@ -795,6 +795,8 @@ function gameLoop(now=performance.now()){
 }
 function tickGame(){
     frame++;
+    if(heldDirection && frame>=nextMoveFrame)stepHeldDirection();
+    if(gameState!=='playing')return;
     updateAbility();
     stamina=Math.min(100,stamina+.15+getShopEffect('staminaRegen')*.08);
     if(frame%2===0)recordingMoves.push({px:player.x,py:player.y,mx:monster.x,my:monster.y,skin:activeSkin});
@@ -1150,19 +1152,18 @@ document.addEventListener('keydown',e=>{
   if(!e.repeat && /^[123]$/.test(e.key))useSlot(Number(e.key)-1);
 });
 // O joystick e as setas compartilham a repetição e o cancelamento.
-let heldDirection=null, repeatTimer, activePointer=null;
+let heldDirection=null, nextMoveFrame=0, activePointer=null;
 const stick=document.getElementById('joystick-wrap');
 const knob=document.getElementById('joystick-knob');
 function holdDirection(dir){
   if(dir===heldDirection)return;
-  clearTimeout(repeatTimer);
   heldDirection=dir;
-  function step(){
-    if(gameState!=='playing'||!heldDirection)return;
-    tryMove(heldDirection);
-    if(heldDirection)repeatTimer=setTimeout(step,speedTimer>0?80:155);
-  }
-  step();
+  if(dir)stepHeldDirection();
+}
+function stepHeldDirection(){
+  if(gameState!=='playing')return;
+  nextMoveFrame=frame+stepFrames();
+  tryMove(heldDirection);
 }
 function stopControls(){
   pressedKeys.clear();
