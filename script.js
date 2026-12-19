@@ -90,8 +90,10 @@ const canvas=document.getElementById('c'),ctx=canvas.getContext('2d');
 let CELL=40,W_PX=COLS*CELL,H_PX=ROWS*CELL;
 function resizeCanvas(){
   canvas.width=window.innerWidth; canvas.height=window.innerHeight;
-  const avH=window.innerHeight-48;
-  CELL=Math.floor(Math.min(window.innerWidth/COLS,avH/ROWS));
+  const portrait=canvas.width<=canvas.height;
+  const avH=canvas.height-(portrait?246:108);
+  const avW=canvas.width-(portrait?16:320);
+  CELL=Math.max(1,Math.floor(Math.min(avW/COLS,avH/ROWS)));
   W_PX=COLS*CELL; H_PX=ROWS*CELL;
 }
 resizeCanvas(); window.addEventListener('resize',resizeCanvas);
@@ -316,7 +318,7 @@ const SCENES=[
   {name:'Floresta',floor:'#0d2415',floorAlt:'#0f2918',wall:'#1a6b3a',glow:'#4ade80',bg:'#030e06',style:'forest', accent:'#86efac'},
   {name:'Caverna', floor:'#1a0f08',floorAlt:'#1e1209',wall:'#8b5e3c',glow:'#d97706',bg:'#0a0604',style:'cave',   accent:'#fcd34d'},
   {name:'Oceano',  floor:'#062040',floorAlt:'#072548',wall:'#1d4ed8',glow:'#60a5fa',bg:'#010c18',style:'ocean',  accent:'#93c5fd'},
-  {name:'Vulcao',  floor:'#2d0a04',floorAlt:'#340c05',wall:'#b91c1c',glow:'#f97316',bg:'#140302',style:'volcano',accent:'#fbbf24'},
+  {name:'Vulcão',  floor:'#2d0a04',floorAlt:'#340c05',wall:'#b91c1c',glow:'#f97316',bg:'#140302',style:'volcano',accent:'#fbbf24'},
   {name:'Gelo',    floor:'#0c2d4a',floorAlt:'#0e3354',wall:'#38bdf8',glow:'#e0f2fe',bg:'#010c18',style:'ice',    accent:'#f0f9ff'},
   {name:'Noite',   floor:'#150d2e',floorAlt:'#180f34',wall:'#7c3aed',glow:'#c084fc',bg:'#04020e',style:'night',  accent:'#e879f9'},
 ];
@@ -632,7 +634,12 @@ function initLevel(){
 // ═══════════════════════════════════════════════════════════
 const bgStars=[];for(let i=0;i<90;i++)bgStars.push({px:Math.random(),py:Math.random(),r:Math.random()*1.5+0.3,t:Math.random()*Math.PI*2});
 function em(x,y,sz,e){ctx.font=sz+'px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(e,x,y);}
-function getOffset(){const sw=canvas.width,sh=canvas.height;return{ox:Math.floor((sw-W_PX)/2),oy:48+Math.floor((sh-48-H_PX)/2)};}
+function getOffset(){
+  const portrait=canvas.width<=canvas.height;
+  const bottom=portrait?170:10;
+  const slack=canvas.height-bottom-48-H_PX;
+  return {ox:Math.floor((canvas.width-W_PX)/2),oy:48+Math.floor(slack*(portrait?.8:.75))};
+}
 function drawLeaf(c,x,y,r,a){c.save();c.translate(x,y);c.rotate(a);c.beginPath();c.ellipse(0,0,r*.5,r,0,0,Math.PI*2);c.fill();c.restore();}
 function drawIceCrystal(c,x,y,r){for(let a=0;a<6;a++){const ag=a*Math.PI/3;c.beginPath();c.moveTo(x,y);c.lineTo(x+Math.cos(ag)*r,y+Math.sin(ag)*r);c.stroke();c.beginPath();c.moveTo(x+Math.cos(ag)*r*.55-Math.cos(ag+Math.PI/2)*r*.2,y+Math.sin(ag)*r*.55-Math.sin(ag+Math.PI/2)*r*.2);c.lineTo(x+Math.cos(ag)*r*.55+Math.cos(ag+Math.PI/2)*r*.2,y+Math.sin(ag)*r*.55+Math.sin(ag+Math.PI/2)*r*.2);c.stroke();}}
 function drawStar4(c,x,y,r){c.beginPath();for(let i=0;i<8;i++){const ag=i*Math.PI/4,rad=i%2===0?r:r*.38;if(i===0)c.moveTo(x+Math.cos(ag)*rad,y+Math.sin(ag)*rad);else c.lineTo(x+Math.cos(ag)*rad,y+Math.sin(ag)*rad);}c.closePath();c.fill();}
@@ -665,8 +672,14 @@ function drawRadarBeam(){
 function draw(){
   if(!grid||!grid.length)return;
   const t=frame,sw=canvas.width,sh=canvas.height,{ox,oy}=getOffset();
-  ctx.clearRect(0,0,sw,sh);ctx.fillStyle=scene.bg||'#060a14';ctx.fillRect(0,0,sw,sh);
-  for(const s of bgStars){ctx.globalAlpha=.3+.3*Math.sin(s.t+t*.016);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(s.px*sw,s.py*sh,s.r,0,Math.PI*2);ctx.fill();}
+  drawLandscape(sw,sh,oy);
+  ctx.save();
+  ctx.shadowColor=scene.glow;
+  ctx.shadowBlur=16;
+  ctx.strokeStyle=scene.accent;
+  ctx.lineWidth=2;
+  ctx.strokeRect(ox-3,oy-3,W_PX+6,H_PX+6);
+  ctx.restore();
   ctx.globalAlpha=1;ctx.save();ctx.translate(ox,oy);
 
   // Floor
@@ -849,7 +862,7 @@ function hitPlayer(){
   }
   lives--;document.getElementById('lives-val').textContent=lives;scheduleSave();
   const fl=document.createElement('div');fl.className='hit-flash';document.body.appendChild(fl);setTimeout(()=>{if(fl.parentNode)fl.remove();},350);
-  if(lives<=0){saveReplay();gameState='dead';showOverlay('💀 Game Over!','Suas vidas acabaram!','😤 Tentar de Novo');}
+  if(lives<=0){saveReplay();stopControls();gameState='dead';showOverlay('💀 Game Over!','Suas vidas acabaram!','😤 Tentar de Novo');}
   else{player={x:0,y:0};monster=placeRandom([{...player},{...exit},...keys]);showIG('💔 Restam: '+lives);}
 }
 
@@ -896,7 +909,7 @@ function afterMove(){
     document.getElementById('score-val').textContent=score;
     if(starCount===3){achPerfectStreak++;if(achPerfectStreak>=3)unlockAch('stars3x3');}else achPerfectStreak=0;
     permanentCoins+=starCount*3;
-    gameState='win';
+    stopControls();gameState='win';
     playNotes(523,659,784,1047);
     saveReplay();checkAchievements();checkDailyComplete();checkSkinUnlocks();spawnConfetti();
     saveGame();
@@ -955,7 +968,7 @@ document.getElementById('dialog-close-btn').addEventListener('click',closeDialog
 // ═══════════════════════════════════════════════════════════
 // PAUSE
 // ═══════════════════════════════════════════════════════════
-function pauseGame(){if(gameState!=='playing')return;gameState='paused';document.getElementById('pause-overlay').classList.add('show');}
+function pauseGame(){if(gameState!=='playing')return;stopControls();gameState='paused';document.getElementById('pause-overlay').classList.add('show');}
 function resumeGame(){if(gameState!=='paused')return;gameState='playing';document.getElementById('pause-overlay').classList.remove('show');}
 function quitToMenu(){document.getElementById('pause-overlay').classList.remove('show');saveGame();gameState='intro';showOverlay('🧳 Labirinto<br>Mágico!','Pegue as chaves 🔑 e corra para a porta 🚪\nO fantasminha vai te pegar! 👻','▶ Jogar!');}
 document.getElementById('btn-resume').addEventListener('click',resumeGame);
@@ -1063,19 +1076,39 @@ document.getElementById('rp-stop-btn').addEventListener('click',stopReplay);
 // ═══════════════════════════════════════════════════════════
 // CONFIG PANEL
 // ═══════════════════════════════════════════════════════════
-let ctrlMode='joystick';
-document.getElementById('opt-joystick').addEventListener('click',()=>{ctrlMode='joystick';document.getElementById('opt-joystick').classList.add('selected');document.getElementById('opt-dpad').classList.remove('selected');});
-document.getElementById('opt-dpad').addEventListener('click',()=>{ctrlMode='dpad';document.getElementById('opt-dpad').classList.add('selected');document.getElementById('opt-joystick').classList.remove('selected');});
+let ctrlMode;
+function selectControl(mode){
+  ctrlMode=mode;
+  for(const id of ['joystick','dpad']){
+    const option=document.getElementById('opt-'+id);
+    option.classList.toggle('selected',id===mode);
+    option.setAttribute('aria-pressed',id===mode);
+  }
+}
+function applyControl(mode){
+  cfg.ctrl=mode==='dpad'?'dpad':'joystick';
+  selectControl(cfg.ctrl);
+  document.getElementById('ctrl-zone').className=cfg.ctrl+'-mode';
+  for(const btn of document.querySelectorAll('#control-choice button')){
+    btn.setAttribute('aria-pressed',btn.dataset.mode===cfg.ctrl);
+  }
+}
+for(const btn of document.querySelectorAll('#control-choice button')){
+  btn.onclick=()=>{applyControl(btn.dataset.mode);saveCfg();};
+}
+for(const mode of ['joystick','dpad']){
+  document.getElementById('opt-'+mode).onclick=()=>selectControl(mode);
+}
 document.getElementById('config-save').addEventListener('click',()=>{
-  document.getElementById('ctrl-zone').className=ctrlMode==='dpad'?'dpad-mode':'joystick-mode';
+  applyControl(ctrlMode);
   const fog=document.querySelector('input[name="fog"]:checked');if(fog)cfg.fogDensity=fog.value;
   const sfxEl=document.getElementById('cfg-sfx');if(sfxEl)cfg.sfx=sfxEl.checked;
-  cfg.ctrl=ctrlMode; saveCfg();
+  saveCfg();
   document.getElementById('config-overlay').classList.remove('show');
   showToast('✅ Configurações salvas!');
 });
 document.getElementById('config-btn').addEventListener('click',()=>{
-  // Sync UI state
+  selectControl(cfg.ctrl);
   const fogEl=document.querySelector('input[name="fog"][value="'+cfg.fogDensity+'"]');if(fogEl)fogEl.checked=true;
   const sfxEl=document.getElementById('cfg-sfx');if(sfxEl)sfxEl.checked=cfg.sfx;
   document.getElementById('config-overlay').classList.toggle('show');
@@ -1093,32 +1126,52 @@ document.addEventListener('keydown',e=>{
   if(dir){e.preventDefault();tryMove(dir);}
   if(!e.repeat && /^[123]$/.test(e.key))useSlot(Number(e.key)-1);
 });
-document.getElementById('dpad-up').addEventListener('click',()=>tryMove(N));
-document.getElementById('dpad-down').addEventListener('click',()=>tryMove(S));
-document.getElementById('dpad-left').addEventListener('click',()=>tryMove(W));
-document.getElementById('dpad-right').addEventListener('click',()=>tryMove(E));
-
-// ═══════════════════════════════════════════════════════════
-// JOYSTICK
-// ═══════════════════════════════════════════════════════════
-(function(){
-  const wrap=document.getElementById('joystick-wrap'),knob=document.getElementById('joystick-knob');
-  const R=40,DEAD=13;let active=false,lastDir=null,moveInt=null;
-  function gc(){const r=wrap.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2};}
-  function sk(dx,dy){const len=Math.sqrt(dx*dx+dy*dy),c=Math.min(len,R),nx=len>0?dx/len*c:0,ny=len>0?dy/len*c:0;knob.style.transform='translate(calc(-50% + '+nx+'px), calc(-50% + '+ny+'px))';}
-  function df(dx,dy){if(Math.sqrt(dx*dx+dy*dy)<DEAD)return null;return Math.abs(dx)>Math.abs(dy)?(dx>0?E:W):(dy>0?S:N);}
-  function sr(dir){if(moveInt)clearInterval(moveInt);tryMove(dir);moveInt=setInterval(()=>tryMove(dir),speedTimer>0?80:155);lastDir=dir;}
-  function stop(){if(moveInt){clearInterval(moveInt);moveInt=null;}lastDir=null;knob.style.transform='translate(-50%,-50%)';}
-  function om(cx,cy){const c=gc(),dx=cx-c.x,dy=cy-c.y;sk(dx,dy);const dir=df(dx,dy);if(dir!==lastDir){if(dir)sr(dir);else stop();}}
-  wrap.addEventListener('touchstart',e=>{e.preventDefault();active=true;om(e.touches[0].clientX,e.touches[0].clientY);},{passive:false});
-  wrap.addEventListener('touchmove',e=>{e.preventDefault();if(active)om(e.touches[0].clientX,e.touches[0].clientY);},{passive:false});
-  window.addEventListener('blur',()=>{active=false;stop();});
-  wrap.addEventListener('touchcancel',()=>{active=false;stop();});
-  wrap.addEventListener('touchend',()=>{active=false;stop();});
-  wrap.addEventListener('mousedown',e=>{active=true;om(e.clientX,e.clientY);});
-  window.addEventListener('mousemove',e=>{if(active)om(e.clientX,e.clientY);});
-  window.addEventListener('mouseup',()=>{if(active){active=false;stop();}});
-})();
+// O joystick e as setas compartilham a repetição e o cancelamento.
+let heldDirection=null, repeatTimer, activePointer=null;
+const stick=document.getElementById('joystick-wrap');
+const knob=document.getElementById('joystick-knob');
+function holdDirection(dir){
+  if(dir===heldDirection)return;
+  clearTimeout(repeatTimer);
+  heldDirection=dir;
+  function step(){
+    if(gameState!=='playing'||!heldDirection)return;
+    tryMove(heldDirection);
+    if(heldDirection)repeatTimer=setTimeout(step,speedTimer>0?80:155);
+  }
+  step();
+}
+function stopControls(){
+  activePointer=null;
+  holdDirection(null);
+  knob.style.transform='';
+}
+function steer(e){
+  const box=stick.getBoundingClientRect();
+  const x=e.clientX-box.left-box.width/2,y=e.clientY-box.top-box.height/2;
+  const distance=Math.hypot(x,y),scale=Math.min(1,40/(distance||1));
+  knob.style.transform='translate(-50%,-50%) translate('+x*scale+'px,'+y*scale+'px)';
+  holdDirection(distance<13?null:Math.abs(x)>Math.abs(y)?(x>0?E:W):(y>0?S:N));
+}
+function bindControl(el,move){
+  el.onpointerdown=e=>{
+    if(activePointer!==null||gameState!=='playing'||e.button!==0)return;
+    activePointer=e.pointerId;
+    el.setPointerCapture(activePointer);
+    move(e);
+  };
+  el.onlostpointercapture=el.onpointercancel=el.onpointerup=e=>{
+    if(e.pointerId===activePointer)stopControls();
+  };
+}
+bindControl(stick,steer);
+stick.onpointermove=e=>{if(e.pointerId===activePointer)steer(e);};
+for(const [name,dir] of Object.entries({up:N,down:S,left:W,right:E})){
+  const key=document.getElementById('dpad-'+name);
+  bindControl(key,()=>holdDirection(dir));
+  key.onclick=e=>{if(e.detail===0)tryMove(dir);};
+}
+window.addEventListener('blur',stopControls);
 
 // ═══════════════════════════════════════════════════════════
 // MENU
@@ -1156,7 +1209,7 @@ if(hasSave&&level>1){
 
 // Apply saved config
 const fogEl=document.querySelector('input[name="fog"][value="'+cfg.fogDensity+'"]');if(fogEl)fogEl.checked=true;
-if(cfg.ctrl==='dpad'){document.getElementById('ctrl-zone').className='dpad-mode';document.getElementById('opt-dpad').classList.add('selected');document.getElementById('opt-joystick').classList.remove('selected');ctrlMode='dpad';}
+applyControl(cfg.ctrl);
 
 // Run loading screen then start game loop
 runLoadingScreen(()=>{ gameLoop(); initDailyChallenge(); });

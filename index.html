@@ -112,10 +112,10 @@
 <div id="ctrl-zone" class="joystick-mode">
   <div id="joystick-wrap"><div id="joystick-base"></div><div id="joystick-knob"></div></div>
   <div id="dpad">
-    <div class="dkey" id="dpad-up">&#9650;</div>
-    <div class="dkey" id="dpad-left">&#9664;</div>
-    <div class="dkey" id="dpad-right">&#9654;</div>
-    <div class="dkey" id="dpad-down">&#9660;</div>
+    <button class="dkey" aria-label="Cima" id="dpad-up"></button>
+    <button class="dkey" aria-label="Esquerda" id="dpad-left"></button>
+    <button class="dkey" aria-label="Direita" id="dpad-right"></button>
+    <button class="dkey" aria-label="Baixo" id="dpad-down"></button>
   </div>
 </div>
 
@@ -123,6 +123,10 @@
 <div class="full-overlay show" id="game-overlay">
   <div class="ov-title" id="ov-title" style="color:#f7c948">&#127752; Labirinto<br>M&#225;gico!</div>
   <div class="ov-sub" id="ov-sub">Pegue as chaves &#128273; e corra para a porta &#128682;&#10;O fantasminha vai te pegar! &#128123;</div>
+  <div id="control-choice" role="group" aria-label="Controle de movimento">
+    <button data-mode="joystick">🕹️ Joystick</button>
+    <button data-mode="dpad">✚ Setas</button>
+  </div>
   <button class="ov-btn" id="ov-btn">&#9654; Jogar!</button>
 </div>
 <div class="full-overlay" id="config-overlay">
@@ -131,8 +135,8 @@
     <div id="config-body">
       <div class="cfg-section"><h3>&#127918; Controle</h3>
         <div class="ctrl-options">
-          <div class="ctrl-opt selected" id="opt-joystick"><div class="ctrl-opt-icon">&#128377;&#65039;</div><div class="ctrl-opt-name">Joystick</div><div class="ctrl-opt-desc">Arraste o c&#237;rculo</div></div>
-          <div class="ctrl-opt" id="opt-dpad"><div class="ctrl-opt-icon">&#11014;&#65039;</div><div class="ctrl-opt-name">Setas</div><div class="ctrl-opt-desc">4 bot&#245;es direcionais</div></div>
+          <button class="ctrl-opt selected" id="opt-joystick"><div class="ctrl-opt-icon">&#128377;&#65039;</div><div class="ctrl-opt-name">Joystick</div><div class="ctrl-opt-desc">Arraste o c&#237;rculo</div></button>
+          <button class="ctrl-opt" id="opt-dpad"><div class="ctrl-opt-icon">&#11014;&#65039;</div><div class="ctrl-opt-name">Setas</div><div class="ctrl-opt-desc">4 bot&#245;es direcionais</div></button>
         </div>
       </div>
       <div class="cfg-section">
@@ -232,6 +236,7 @@
   <button id="install-no">&#10005;</button>
 </div>
 
+<script src="scenery.js"></script>
 <script src="script.js"></script>
 </body>
 </html>
