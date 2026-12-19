@@ -1,3 +1,6 @@
+const forestArt=new Image();
+forestArt.src='forest.png';
+forestArt.onload=()=>{landscapeKey='';};
 // Paisagem estática em uma camada separada. Só é refeita ao trocar de tema ou tamanho.
 const landscape = document.createElement('canvas');
 let landscapeKey = '';
@@ -28,6 +31,11 @@ function drawLandscape(w,h,horizon){
 
 function paintLandscape(c,w,h,horizon){
   const style=scene.style;
+  if(style==='forest' && forestArt.naturalWidth){
+    const width=Math.max(w,h*.55);
+    c.drawImage(forestArt,(w-width)/2,0,width,h);
+    return;
+  }
   const [sky,light,far,near]={
     forest:['#072440','#82e8b7','#237579','#0b3940'],
     cave:['#281431','#ffc36b','#a64938','#4c2231'],
@@ -124,7 +132,7 @@ function drawTerrain(){
 function buildTerrain(c){
   // Caminho, borda, frente, topo, luz, detalhe.
   const [ground,edge,face,top,rim,gem]={
-    forest:['#355739','#102721','#396643','#72ac47','#c8e775','#ffcb53'],
+    forest:['#507044','#101e26','#43525c','#53933f','#bde956','#ffe173'],
     cave:['#493131','#241623','#784537','#bf8158','#f7bd7d','#ffbf47'],
     ocean:['#135573','#082139','#1e5c75','#47a7ae','#a0f3da','#ff977b'],
     volcano:['#4e2726','#230f1c','#832e27','#b65436','#ff9951','#ffda54'],
@@ -139,6 +147,8 @@ function buildTerrain(c){
     c.roundRect(x,y,w,h,r);
     c.fill();
   }
+  const forest=scene.style==='forest';
+  box(-5,-6,COLS*32+10,ROWS*32+15,'#0a141b',3);
   box(0,0,COLS*32,ROWS*32,ground);
   const blocks=[];
   for(let y=0;y<=ROWS;y++)for(let x=0;x<=COLS;x++){
@@ -152,15 +162,31 @@ function buildTerrain(c){
         box(a,b+1.5,2,1,'#ffffff22');
       }
     }
+    if(forest && x<COLS && y<ROWS){
+      // Terra batida acompanha as saídas de cada casa.
+      for(const d of [0,N,S,E,W]){
+        if(d&&!canMove(x,y,d))continue;
+        const a=u+16+(DX[d]||0)*11,b=v+16+(DY[d]||0)*11;
+        box(a-10,b-10,20,20,'#817348',5);
+        box(a-8,b-8,16,16,'#928055',4);
+      }
+      for(let k=0;k<28;k++){
+        const a=u+Math.floor(rand()*31),b=v+Math.floor(rand()*31);
+        box(a,b,rand()*2+1,1,k%2?'#ffdc8d35':'#30162332');
+      }
+    }
     // Cada aresta fechada corresponde à mesma barreira usada por canMove.
     if(x<COLS && (y===ROWS || !canMove(x,y,N)))blocks.push([u+6,v-4,20,8]);
     if(y<ROWS && (x===COLS || !canMove(x,y,W)))blocks.push([u-4,v+6,8,20]);
     blocks.push([u-6,v-6,12,12]);
   }
-  for(const [x,y,w,h] of blocks)box(x-1,y,w+4,h+6,'#03091765',2);
+  for(const [x,y,w,h] of blocks){
+    box(x-1,y,w+5,h+7,'#03091740',2);
+    box(x,y,w+2,h+4,'#03091770',2);
+  }
   for(const [x,y,w,h] of blocks){
     const pillar=w===h;
-    const z=pillar?4:3;
+    const z=pillar?5:4;
     box(x-.6,y-z-.6,w+1.2,h+z+1.8,edge,2);
     box(x+.6,y-z,w-1.2,h+z,face,1.5);
     box(x+.5,y-z,w-1,h,top,1.5);
@@ -168,6 +194,26 @@ function buildTerrain(c){
     box(x+.6,y-z+1,1,h-2,'#ffffff52');
     box(x+w-2,y-z+1,1,h-1,'#00000033');
     box(x+2,y-z+h-1,w-4,1,'#00000038');
+    // Pedras talhadas e musgo.
+    for(let j=1;j<w-2;j+=6){
+      box(x+j,y+h-z,4,z-1,'#ffffff28');
+      box(x+j+4,y+h-z,1,z,'#10152889');
+    }
+    if(forest){
+      const shade=['#204830','#396932','#74b834','#9bd640','#c7ed5b'];
+      for(let j=0;j<22;j++){
+        const a=x+Math.floor(rand()*(w-2)),b=y-z+Math.floor(rand()*(h-1));
+        const tint=Math.min(4,Math.floor((1-(b-y+z)/h)*3+rand()*2));
+        box(a,b,3,2,shade[tint]);
+        if(j%3===0)box(a+1,b-1,1,1,'#daf079');
+      }
+      if(pillar&&rand()<.3){
+        const bloom=rand()<.5?'#ff91ba':'#fff1cf';
+        box(x+4,y-1,5,1.5,bloom);box(x+6,y-3,1.5,5,bloom);
+        box(x+6,y-1,1.5,1.5,'#ffb127');
+      }
+      continue;
+    }
     if(pillar){
       box(x+2.5,y-z+2.5,7,7,'#00000026',1);
       box(x+3,y-z+3.5,6,5,top,1);
@@ -182,9 +228,6 @@ function buildTerrain(c){
       }
     }else{
       for(let i=0;i<3;i++)box(x+2+rand()*(w-5),y-z+2+rand()*(h-4),1.6,1,'#00000030');
-      if(scene.style==='forest' && rand()<.48){
-        for(let i=0;i<5;i++)box(x+rand()*(w-3),y-z+rand()*(h-2),4,3,i%2?rim:'#47843a',1);
-      }
     }
   }
 }

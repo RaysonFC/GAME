@@ -18,6 +18,7 @@ function portrait(h){
 function syncHero(){
   const h=currentHero();
   const name=h?.name||SKINS.find(s=>s.id===activeSkin)?.name||'Luma';
+  document.getElementById('hud-portrait').innerHTML=h?portrait(h):getPlayerEmoji();
   document.getElementById('choose-hero').innerHTML=(h?portrait(h):getPlayerEmoji())+name+' · Trocar';
   document.getElementById('dialog-speaker').textContent=name;
   ability.hidden=!h;

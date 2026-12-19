@@ -560,3 +560,47 @@ html,body{width:100%;height:100%;overflow:hidden;background:#060a14;font-family:
   #minimap{width:68px;right:8px;}
   #hero-ability{right:84px;}
 }
+
+/* Molduras em bronze e madeira */
+.pixel-icon{display:inline-block;width:16px;height:16px;flex-shrink:0;background:url(objects.png) 0 0/400% 400% no-repeat;}
+.art-1{background-position:33.333% 0}
+.art-4{background-position:0 33.333%}
+.art-11{background-position:100% 66.667%}
+.art-12{background-position:0 100%}
+#hud-bar{background:linear-gradient(#392631,#211925);border-bottom:3px solid #c68942;box-shadow:inset 0 -2px #573323,0 2px #241521;}
+#hud-stats{font-variant-numeric:tabular-nums;}
+.hstat,.hbadge,#stars-hud{font-family:monospace;font-weight:900;color:#ffe9b0;text-shadow:1px 2px #261420;}
+.hstat{background:#120f1b99;border-radius:4px;}
+.hbadge{border-radius:4px;background:#703e28;box-shadow:inset 0 0 0 1px #da974d;}
+#stars-hud{color:#ffd353;font-size:15px;}
+#menu-btn,.dkey,#hero-ability,#minimap,.pu-slot,#joystick-base{
+  background:linear-gradient(#3e3243f5,#241c2af5);border:2px solid #e3a657;
+  border-radius:7px;box-shadow:inset 0 2px #ffe5a67a,inset 0 -4px #120e1c99,0 0 0 2px #291525,0 4px #140f1b;
+}
+#menu-btn,.dkey{color:#fff1ad;background:linear-gradient(#995631,#573021);}
+.dkey::before{background:#ffe5a1;}
+.dkey:active,#menu-btn:hover{background:#b67032;}
+#joystick-base,#joystick-knob{border-radius:50%;}
+#joystick-base{background:#171321aa;}
+#joystick-knob{background:radial-gradient(circle at 35% 30%,#fff0a4,#d57b28 55%,#804522);border-color:#ffcd73;}
+#hero-ability{border-color:var(--accent);}
+#minimap{border-width:3px;}
+.pu-slot.empty{opacity:.78;}
+.pu-slot .pixel-icon{width:26px;height:26px;}
+#game-overlay{background:linear-gradient(#100d2333,#100d23aa),url(forest.png) center/cover;}
+#game-overlay .ov-sub{color:#fff6d9;text-shadow:1px 2px #120f1a;font-weight:800;}
+@media(max-width:600px){
+  #hud-bar .pixel-icon{width:14px;height:14px;}
+  #hud-stats{row-gap:1px;}
+  #stars-hud{font-size:12px;}
+}
+#hud-portrait{width:36px;height:36px;flex:none;background:#171523;border:1px solid #c58a44;border-radius:6px;display:grid;place-items:center;}
+#hud-portrait .portrait{width:34px;}
+#hud-stats{justify-content:safe space-evenly;}
+#ov-title{font-family:Georgia,serif;font-weight:1000;line-height:.98;text-transform:uppercase;letter-spacing:1px;text-shadow:0 2px #a55316,0 4px #582313,0 6px 0 #160f1b;animation:none;}
+#game-overlay{background:linear-gradient(#110e1b15,#110e1b80),url(forest.png) center/cover;}
+#choose-hero,#control-choice{background:#241826;border:2px solid #e2b46c;border-radius:9px;}
+#control-choice [aria-pressed=true]{background:#814022;border-radius:5px;box-shadow:inset 0 2px #ce7d39;}
+#ov-btn{border-radius:8px;border:2px solid #fff3ac;box-shadow:0 4px #83411d,0 6px #240d18;}
+@media(max-width:365px){#hud-portrait{display:none;}}
+@media(min-width:601px){#game-overlay{background-size:cover,auto 100%;background-color:#041b18;background-repeat:no-repeat;}}

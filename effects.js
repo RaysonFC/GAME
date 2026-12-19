@@ -125,14 +125,3 @@ function drawBursts(){
     ctx.restore();
   }
 }
-function drawCoin(x,y){
-  const phase=frame*.095+x;
-  ctx.save();
-  ctx.translate((x+.5)*CELL,(y+.5)*CELL+Math.sin(phase)*1.6);
-  ctx.scale(CELL*(.24+.76*Math.abs(Math.cos(phase))),CELL);
-  for(const [r,color] of [[.267,'#92420a'],[.235,'#ffea67'],[.18,'#e99408']]){
-    ctx.fillStyle=color;ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fill();
-  }
-  ctx.fillStyle='#fff5ae';ctx.fillRect(-.04,-.126,.08,.252);
-  ctx.restore();
-}

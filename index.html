@@ -35,14 +35,15 @@
 <!-- HUD BAR -->
 <div id="hud-bar">
   <button id="menu-btn" aria-label="Pausar e abrir menu">&#9776;</button>
-  <div id="hud-stamina">&#9889;<div id="stamina-bg"><div id="stamina-fill"></div></div></div>
+  <span id="hud-portrait"></span>
+  <div id="hud-stamina"><i class="pixel-icon art-4"></i><div id="stamina-bg"><div id="stamina-fill"></div></div></div>
   <div id="hud-stats">
     <div class="hbadge">Nv<span id="lvl-val">1</span><span id="stag"></span></div>
-    <div class="hstat">&#11088;<span id="score-val">0</span></div>
-    <div class="hstat">&#128273;<span id="key-val">0</span>/<span id="key-total">1</span></div>
-    <div class="hstat">&#10084;<span id="lives-val">3</span></div>
-    <div class="hstat">&#128184;<span id="coins-val">0</span></div>
-    <div class="hstat">&#128123;<div id="danger-bar-wrap"><div id="danger-bar"></div></div></div>
+    <div class="hstat">★ <span id="score-val">0</span></div>
+    <div class="hstat"><i class="pixel-icon art-1"></i><span id="key-val">0</span>/<span id="key-total">1</span></div>
+    <div class="hstat"><i class="pixel-icon art-11"></i><span id="lives-val">3</span></div>
+    <div class="hstat"><i class="pixel-icon art-0"></i><span id="coins-val">0</span></div>
+    <div class="hstat"><i class="pixel-icon art-12"></i><div id="danger-bar-wrap"><div id="danger-bar"></div></div></div>
     <div id="stars-hud">&#11088;&#11088;&#11088;</div>
     <div class="hstat" id="xp-hud" style="display:none">&#9889;XP<span id="xp-val">0</span></div>
   </div>
@@ -122,10 +123,10 @@
 
 <!-- OVERLAYS -->
 <div class="full-overlay show" id="game-overlay">
-  <div class="ov-title" id="ov-title" style="color:#f7c948">&#127752; Labirinto<br>M&#225;gico!</div>
-  <div class="ov-sub" id="ov-sub">Pegue as chaves &#128273; e corra para a porta &#128682;&#10;O fantasminha vai te pegar! &#128123;</div>
+  <div class="ov-title" id="ov-title" style="color:#f7c948">Labirinto<br>M&#225;gico!</div>
+  <div class="ov-sub" id="ov-sub">Colete as chaves e encontre a saída.&#10;Cuidado com o fantasma!</div>
   <div id="control-choice" role="group" aria-label="Controle de movimento">
-    <button data-mode="joystick">🕹️ Joystick</button>
+    <button data-mode="joystick">Joystick</button>
     <button data-mode="dpad">✚ Setas</button>
   </div>
   <button id="choose-hero"></button>
@@ -240,6 +241,7 @@
 </div>
 
 <script src="effects.js"></script>
+<script src="objects.js"></script>
 <script src="scenery.js"></script>
 <script src="heroes.js"></script>
 <script src="script.js"></script>
