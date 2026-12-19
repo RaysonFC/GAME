@@ -34,7 +34,7 @@
 
 <!-- HUD BAR -->
 <div id="hud-bar">
-  <button id="menu-btn">&#9776;</button>
+  <button id="menu-btn" aria-label="Pausar e abrir menu">&#9776;</button>
   <div id="hud-stamina">&#9889;<div id="stamina-bg"><div id="stamina-fill"></div></div></div>
   <div id="hud-stats">
     <div class="hbadge">Nv<span id="lvl-val">1</span><span id="stag"></span></div>
@@ -45,18 +45,6 @@
     <div class="hstat">&#128123;<div id="danger-bar-wrap"><div id="danger-bar"></div></div></div>
     <div id="stars-hud">&#11088;&#11088;&#11088;</div>
     <div class="hstat" id="xp-hud" style="display:none">&#9889;XP<span id="xp-val">0</span></div>
-  </div>
-</div>
-
-<!-- DROP-DOWN MENU -->
-<div id="top-menu">
-  <div class="mrow">
-    <button class="mbtn" id="pause-btn">&#9646;&#9646; Pausa</button>
-    <button class="mbtn" id="ach-btn">&#127942; Conquistas</button>
-    <button class="mbtn" id="ranking-btn">&#127941; Ranking</button>
-    <button class="mbtn" id="config-btn">&#9881;&#65039; Config</button>
-    <button class="mbtn" id="shop-btn">&#127873; Loja</button>
-    <button class="mbtn mbtn-install" id="menu-install-btn" style="display:none">&#128229; Instalar</button>
   </div>
 </div>
 
@@ -167,7 +155,14 @@
   <div id="pause-box"><h2>&#9646;&#9646; Pausado</h2>
     <div class="pause-btn-row">
       <button class="p-btn p-btn-resume" id="btn-resume">&#9654; Continuar</button>
-      <button class="p-btn p-btn-ranking" id="btn-pause-ranking">&#127941; Ranking</button>
+  <div class="mrow">
+    <button class="mbtn" id="skins-btn">🧚 Personagens</button>
+    <button class="mbtn" id="ach-btn">&#127942; Conquistas</button>
+    <button class="mbtn" id="ranking-btn">&#127941; Ranking</button>
+    <button class="mbtn" id="config-btn">&#9881;&#65039; Config</button>
+    <button class="mbtn" id="shop-btn">&#127873; Loja</button>
+    <button class="mbtn mbtn-install" id="menu-install-btn" style="display:none">&#128229; Instalar</button>
+  </div>
       <button class="p-btn p-btn-replay" id="btn-pause-replay">&#127910; Replay</button>
       <button class="p-btn p-btn-quit" id="btn-quit">&#127968; Menu</button>
     </div>
