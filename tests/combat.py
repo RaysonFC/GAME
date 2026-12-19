@@ -20,7 +20,7 @@ def test_combat():
         page.goto(f"http://127.0.0.1:{server.server_port}/")
         # Avança somente o relógio de combate para isolar cada impacto da IA.
         page.evaluate("""()=>{
-          level=5;initLevel();obstacles.clear();grid.fill(0);
+          level=5;initLevel();obstacles.clear();traps=[];grid.fill(0);
           player={x:4,y:4};boss={x:7,y:4};monster={x:8,y:4};
           monster2={x:4,y:3};crab={x:5,y:4};bat={x:4,y:5};
           for(let x=1;x<=8;x++)grid[idx(x,4)]=E|W;
@@ -39,6 +39,39 @@ def test_combat():
         assert check("inLevelItems.some(i=>i.x===3&&i.y===4&&i.powId==='speed')")
         assert check("plantBomb();advance(102);!blocked(2,4)")
         assert check("initLevel();!bomb&&!waves.length&&!flames.length")
+        # Duas bombas em série, com mudança de direção na segunda.
+        page.evaluate("""()=>{
+          level=1;initLevel();obstacles.clear();grid.fill(0);
+          player={x:0,y:1};monster={x:6,y:3};
+          for(let x=0;x<=6;x++)grid[idx(x,1)]=(x?W:0)|(x<6?E:0);
+          grid[idx(6,1)]|=S;grid[idx(6,2)]=N|S;grid[idx(6,3)]=N;
+          traps=[{x:3,y:1,hit:false},{x:6,y:1,hit:false},{x:6,y:0,hit:false}];
+          plantBomb();
+        }""")
+        assert check("advance(101);!traps[0].hit")
+        assert check("advance(1);traps[0].hit&&!traps[1].hit")
+        assert check("advance(12);traps[1].hit&&monster.x===6")
+        assert check("advance(20);monster.x<0&&!traps[2].hit&&!waves.length&&!attackButton.disabled")
+        assert check("score>=100 && lives===3")
+        # Obstáculo interrompe a onda antes da armadilha.
+        assert check("""(()=>{
+          traps[0].hit=false;obstacles.set(idx(2,1),{stone:true});
+          plantBomb();advance(150);return !traps[0].hit&&!blocked(2,1);
+        })()""")
+        # Aviso, congelamento, esquiva e cancelamento por derrota.
+        page.evaluate("""()=>{
+          monster={x:2,y:1};nextAttack=frame;tickAttacks();
+        }""")
+        assert check("warning.dash && warning.cells.some(p=>sameCell(p,player))")
+        assert check("freezeActive=true;frame++;tickAttacks();warning.due-frame===54")
+        assert check("freezeActive=false;player.y=2;frame+=54;tickAttacks();!warning&&lives===3")
+        assert check("monster.x=2;player.y=1;nextAttack=frame;tickAttacks();!!warning")
+        assert check("blastCell(2,1,{hitBoss:false});!warning&&falls.length>0")
+        for n in range(5, 31, 5):
+            page.evaluate(f"level={n};initLevel();nextAttack=frame;tickAttacks()")
+            assert check("warning?.owner===boss && warning.cells.length>0")
+            assert check("frame=warning.due;tickAttacks();impacts.length>0")
+            assert check("bossHP=3;damageBoss(true);!bossActive&&falls.some(f=>f.big)")
         browser.close()
         server.shutdown()
 

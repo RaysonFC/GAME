@@ -459,7 +459,7 @@ function showPowerPick(onDone){
 // ═══════════════════════════════════════════════════════════
 let bossActive=false,boss={x:0,y:0},bossHP=0,bossMaxHP=0,bossTimer=0,bossSpeed=0;
 let bossStart={x:0,y:0};
-const BOSS_EMOJIS=['🐲','👺','🧟','🦂','🐙'];
+
 
 function initBoss(){
   if(level%5!==0) return;
@@ -483,6 +483,7 @@ function damageBoss(blast=false){
   const fill=document.getElementById('boss-bar-fill');
   if(fill){fill.classList.add('damage');setTimeout(()=>fill.classList.remove('damage'),220);}
   if(bossHP<=0){
+    enemyDefeated(boss);
     bossActive=false;
     const bw=document.getElementById('boss-bar-wrap');if(bw)bw.classList.remove('visible');
     const pts=500*level*(passivePowers.has('doubleScore')?2:1);
@@ -705,8 +706,7 @@ function draw(){
   }
   drawPickups();
   drawCombat();
-  // Boss
-  if(bossActive){const bx=boss.x*CELL+CELL/2,by=boss.y*CELL+CELL/2,bPulse=.7+.3*Math.sin(t*.12);ctx.save();ctx.globalAlpha=.2*bPulse;ctx.fillStyle='#ef4444';ctx.beginPath();ctx.arc(bx,by,CELL*.95,0,Math.PI*2);ctx.fill();ctx.shadowColor='#ef4444';ctx.shadowBlur=25*bPulse;ctx.globalAlpha=1;em(bx,by,CELL,BOSS_EMOJIS[level%BOSS_EMOJIS.length]);ctx.restore();}
+  drawEncounters();
   if(crabActive)drawCreature(14,crab,.78,'#ff853b');
   if(batActive)drawCreature(15,bat,.82,'#bf7bff');
   // Player
@@ -734,6 +734,7 @@ function draw(){
     ctx.fillStyle=fg;ctx.fillRect(0,0,W_PX,H_PX);
   }
   drawBursts();
+  drawWarnings();
   ctx.restore();
   drawMinimap();updateHUD();
   if(radarTimer>0)updateRadarHUD();
@@ -745,6 +746,11 @@ function updateHUD(){
   const pct=Math.max(0,Math.min(1,1-dangerDist/10))*100;
   document.getElementById('danger-bar').style.width=pct+'%';
   if(pct>85)achMaxDanger=true;
+  if(bossActive){
+    const title=guardians[sceneIdx][0]+' · '+(warning?.owner===boss?warning.name:bossHP+'/'+bossMaxHP);
+    const label=document.getElementById('boss-bar-label');
+    if(label.textContent!==title)label.textContent=title;
+  }
   if(gameState==='playing'&&frame%30===0){const el=frame-achLevelStart,s=el/60<30?3:el/60<60?2:1;document.getElementById('stars-hud').innerHTML=['☆☆☆','★☆☆','★★☆','★★★'][s];}
   const sf2=document.getElementById('stamina-fill');
 
@@ -794,11 +800,12 @@ function tickGame(){
     updateAbility();
     stamina=Math.min(100,stamina+.15+getShopEffect('staminaRegen')*.08);
     if(frame%2===0)recordingMoves.push({px:player.x,py:player.y,mx:monster.x,my:monster.y,skin:activeSkin});
-    tickPowerTimers();tickMagnet();tickCombat();
+    tickPowerTimers();tickMagnet();tickCombat();tickAttacks();
+    if(gameState!=='playing')return;
 
     // Monster 1
     if(monster.x>=0){
-      monsterTimer++;
+      if(warning?.owner!==monster)monsterTimer++;
       if(monsterTimer>=monsterSpeed){monsterTimer=0;
         if(!freezeActive){const rnd=passivePowers.has('dumbMonster')?.70:.35;if(Math.random()<rnd){const rd=[N,S,E,W].filter(d=>canWalk(monster.x,monster.y,d));if(rd.length>0){const d=rd[Math.floor(Math.random()*rd.length)];monster.x+=DX[d];monster.y+=DY[d];}}else{const nxt=bfs(monster.x,monster.y,player.x,player.y);if(nxt!==null){monster.x=nxt%COLS;monster.y=Math.floor(nxt/COLS);}}}
         if(monster.x===player.x&&monster.y===player.y)hitPlayer();
@@ -806,7 +813,7 @@ function tickGame(){
     }
     // Monster 2
     if(monster2Active&&monster2.x>=0){
-      monster2Timer++;
+      if(warning?.owner!==monster2)monster2Timer++;
       if(monster2Timer>=monster2Speed){monster2Timer=0;
         if(!freezeActive){if(Math.random()<.35){const rd=[N,S,E,W].filter(d=>canWalk(monster2.x,monster2.y,d));if(rd.length>0){const d=rd[Math.floor(Math.random()*rd.length)];monster2.x+=DX[d];monster2.y+=DY[d];}}else{const nxt=bfs(monster2.x,monster2.y,player.x,player.y);if(nxt!==null){monster2.x=nxt%COLS;monster2.y=Math.floor(nxt/COLS);}}}
         if(monster2.x===player.x&&monster2.y===player.y)hitPlayer();
@@ -814,7 +821,7 @@ function tickGame(){
     }
     // Crab (slow, follows BFS always)
     if(crabActive&&crab.x>=0){
-      crabTimer++;
+      if(warning?.owner!==crab)crabTimer++;
       if(crabTimer>=Math.max(70,120-level*4)){crabTimer=0;
         if(!freezeActive){const nxt=bfs(crab.x,crab.y,player.x,player.y);if(nxt!==null){crab.x=nxt%COLS;crab.y=Math.floor(nxt/COLS);}}
         if(crab.x===player.x&&crab.y===player.y)hitPlayer();
@@ -822,7 +829,7 @@ function tickGame(){
     }
     // Bat (very fast, random 60%)
     if(batActive&&bat.x>=0){
-      batTimer++;
+      if(warning?.owner!==bat)batTimer++;
       if(batTimer>=Math.max(25,50-level*2)){batTimer=0;
         if(!freezeActive){if(Math.random()<.6){const rd=[N,S,E,W].filter(d=>canWalk(bat.x,bat.y,d));if(rd.length>0){const d=rd[Math.floor(Math.random()*rd.length)];bat.x+=DX[d];bat.y+=DY[d];}}else{const nxt=bfs(bat.x,bat.y,player.x,player.y);if(nxt!==null){bat.x=nxt%COLS;bat.y=Math.floor(nxt/COLS);}}}
         if(bat.x===player.x&&bat.y===player.y)hitPlayer();
@@ -830,7 +837,7 @@ function tickGame(){
     }
     // Boss AI
     if(bossActive){
-      bossTimer++;
+      if(warning?.owner!==boss)bossTimer++;
       if(bossTimer>=bossSpeed){bossTimer=0;
         if(!freezeActive){
           // Boss teleports randomly 20% of the time
@@ -846,7 +853,8 @@ function tickGame(){
 
 function hitPlayer(){
   if(gameState!=='playing')return;
-  if(hiddenUntil>frame)return;
+  if(hiddenUntil>frame||frame<invulnerableUntil)return;
+  invulnerableUntil=frame+60;
   if(bubble){
     bubble=false;hiddenUntil=frame+60;
     burst('magic',player.x,player.y);playNotes(930,610);showIG('Bolha absorveu o ataque');
@@ -959,7 +967,7 @@ function spawnConfetti(){const colors=['#f7c948','#a855f7','#22c55e','#38bdf8','
 // DIALOGS
 // ═══════════════════════════════════════════════════════════
 const DLGS={
-  1:'Colete as chaves e fuja! Toque em Bomba ou pressione B para quebrar caixas e pedras.',
+  1:'Colete as chaves e fuja! Use Bomba (B) para detonar outras bombas. Saia das casas marcadas com !',
   2:'Fase 2 — Caverna! Cuidado com as armadilhas no chão!',
   3:'Fase 3 — Oceano! Névoa desceu... e um 2º monstro chegou! Ache o 📡 e a 🔦!',
   4:'Fase 4 — Vulcão! Um caranguejo apareceu! Use os portais de lava!',

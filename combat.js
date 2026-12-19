@@ -16,6 +16,7 @@ function nearestEnemy(){
 }
 function initCombat(occupied){
   bomb=null;waves=[];flames=[];
+  resetAttacks();
   attackButton.disabled=false;
   attackLabel.textContent='Bomba';
   const reserved=new Set([...occupied,...enemies(),...secrets.flatMap(s=>[{x:s.ax,y:s.ay},{x:s.bx,y:s.by}])]
@@ -41,7 +42,22 @@ function plantBomb(){
   playNotes(330,440);
 }
 attackButton.addEventListener('click',plantBomb);
-function blastCell(x,y){
+function spreadBlast(x,y){
+  soundEffect('bomb');
+  const source={hitBoss:false};
+  for(const dir of [N,S,E,W]){
+    waves.push({dir,x,y,due:frame+4,left:blastRange,source});
+  }
+  return source;
+}
+function blastCell(x,y,source){
+  // Consome a armadilha antes de propagar, inclusive em cadeias circulares.
+  const trap=traps.find(t=>!t.hit&&t.x===x&&t.y===y);
+  if(trap){
+    trap.hit=true;
+    spreadBlast(x,y);
+    burst('fire',x,y);
+  }
   const tile=idx(x,y);
   flames.push({x,y,start:frame});
   const block=obstacles.get(tile);
@@ -53,7 +69,12 @@ function blastCell(x,y){
   }
   for(const enemy of enemies()){
     if(enemy.x!==x||enemy.y!==y)continue;
-    if(enemy===boss){damageBoss(true);continue;}
+    if(enemy===boss){
+      if(!source.hitBoss)damageBoss(true);
+      source.hitBoss=true;
+      continue;
+    }
+    enemyDefeated(enemy);
     enemy.x=enemy.y=-99;
     if(enemy===monster2)monster2Active=false;
     if(enemy===crab)crabActive=false;
@@ -66,7 +87,7 @@ function blastCell(x,y){
     dangerDist=999;
     scheduleSave();
   }
-  return true;
+  return !trap;
 }
 function tickCombat(){
   flames=flames.filter(f=>frame-f.start<18);
@@ -77,19 +98,20 @@ function tickCombat(){
     if(remaining<=0){
       const {x,y}=bomb;
       bomb=null;
-      soundEffect('bomb');
-      blastCell(x,y);
-      waves=[N,S,E,W].map(dir=>({dir,x,y,due:frame+4,left:blastRange}));
+      blastCell(x,y,spreadBlast(x,y));
       attackLabel.textContent='...';
     }
   }
   if(!waves.length)return;
-  waves=waves.filter(w=>{
-    if(frame<w.due)return true;
-    if(!canMove(w.x,w.y,w.dir))return false;
+  // Novas explosões entram na próxima rodada, sem perder as ondas em curso.
+  const current=waves;
+  waves=[];
+  for(const w of current){
+    if(frame<w.due){waves.push(w);continue;}
+    if(!canMove(w.x,w.y,w.dir))continue;
     w.x+=DX[w.dir];w.y+=DY[w.dir];w.due+=4;
-    return blastCell(w.x,w.y)&&--w.left>0;
-  });
+    if(blastCell(w.x,w.y,w.source)&&--w.left>0)waves.push(w);
+  }
   if(!waves.length){
     attackButton.disabled=false;
     attackLabel.textContent='Bomba';
