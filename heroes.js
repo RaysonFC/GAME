@@ -10,7 +10,7 @@ const heroes=[
 const atlas=new Image();
 atlas.src='heroes.png';
 const ability=document.getElementById('hero-ability');
-let readyAt=0,hiddenUntil=0,wallSkill=null,bubble=false,lastStep=-100,facing=1;
+let readyAt=0,hiddenUntil=0,wallSkill=null,bubble=false,facing=1;
 function currentHero(){return heroes.find(h=>h.id===activeSkin);}
 function portrait(h){
   return '<span class="portrait" style="background-position:'+((h.slot%3)*50)+'% '+(h.slot>=3?100:0)+'%"></span>';
@@ -38,7 +38,7 @@ function updateAbility(){
 }
 function resetHero(){
   readyAt=hiddenUntil=0;
-  wallSkill=null;bubble=false;facing=1;lastStep=-100;
+  wallSkill=null;bubble=false;facing=1;stride=null;lead=1;
   syncHero();
 }
 function castHero(){
@@ -106,25 +106,88 @@ function sprite(c,h,x,y,size){
   const side=Math.round(size);
   c.drawImage(atlas,h.slot%3*512,h.slot>=3?512:0,512,512,Math.round(x-side/2),Math.round(y-side/2),side,side);
 }
-function drawHero(x,y){
+// O deslocamento visual acompanha a célula lógica sem atrasar colisões.
+let stride=null,lead=1;
+function beginStride(dir){
+  lead=-lead;
+  stride={x:player.x,y:player.y,dir,start:frame,duration:speedTimer>0?5:9};
+  if(dir===E||dir===W)facing=dir===W?-1:1;
+}
+function heroPose(){
+  const x=(player.x+.5)*CELL,y=(player.y+.5)*CELL;
+  if(!stride)return {x,y,swing:0};
+  const {dir,start,duration}=stride;
+  const phase=(frame-start)/duration;
+  // Portais e renascimentos nunca atravessam o mapa a pé.
+  if(phase>=1 || player.x!==stride.x+DX[dir] || player.y!==stride.y+DY[dir]){
+    stride=null;
+    return {x,y,swing:0};
+  }
+  const remaining=CELL*(1-phase);
+  return {x:x-DX[dir]*remaining,y:y-DY[dir]*remaining,swing:Math.sin(Math.PI*phase)*lead};
+}
+
+// Posição dos tornozelos no quadro de 512 px e cores das botas ou patas.
+const feet=[
+  [408,189,361,273,54,'#a64b31','#ffae57'],
+  [393,134,392,264,56,'#a55730','#ffd08a'],
+  [392,136,357,257,48,'#ff91ba','#ffe1ed'],
+  [385,196,412,311,61,'#563453','#ffe59a'],
+  [389,128,373,249,53,'#d5c5ef','#ffffff'],
+  [403,141,335,239,49,'#e28021','#ffe67c']
+];
+function walkSprite(h,size,swing){
+  const [ankle,left,right,center,spread,base,tip]=feet[h.slot];
+  ctx.save();
+  ctx.scale(size/512,size/512);
+  ctx.translate(-256,-256);
+  // Patas alternadas com apoio, elevação e avanço.
+  for(const side of [-1,1]){
+    const step=side*swing;
+    const lift=Math.max(0,step)*48;
+    const advance=step*29;
+    const hip=center+side*spread;
+    const toe=hip+advance;
+    const sole=ankle+58-lift+Math.max(0,-step)*10;
+    ctx.lineCap='round';
+    for(const [width,color] of [[68,'#190e24'],[42,base]]){
+      ctx.lineWidth=width;ctx.strokeStyle=color;
+      ctx.beginPath();ctx.moveTo(hip,ankle-16);
+      ctx.lineTo(hip+advance*.65,ankle+6-lift*.55);
+      ctx.lineTo(toe,sole-28);ctx.stroke();
+    }
+    ctx.fillStyle='#190e24';ctx.fillRect(toe-36,sole-43,76,48);
+    ctx.fillStyle=base;ctx.fillRect(toe-25,sole-37,55,31);
+    ctx.fillStyle=tip;ctx.fillRect(toe-14,sole-33,43,12);
+  }
+  // Mantém cauda, asas e acessórios fora do recorte das pernas.
+  ctx.beginPath();
+  ctx.rect(0,0,512,512);
+  ctx.rect(left,ankle,right-left,512-ankle);
+  ctx.clip('evenodd');
+  sprite(ctx,h,256,256,512);
+  ctx.restore();
+}
+function drawHero(x,y,swing){
   const h=currentHero();
-  if(!h||!atlas.naturalWidth)return em(x,y,CELL*.9,getPlayerEmoji());
-  const walking=frame-lastStep<10;
-  const lift=walking?Math.sin((frame-lastStep)*Math.PI/10)*3:Math.sin(frame*.08)*.9;
+  if(!h||!atlas.naturalWidth)return em(x,y,CELL*.74,getPlayerEmoji());
+  const size=CELL*(h.slot===2?.96:.90);
   ctx.save();
   ctx.translate(Math.round(x),Math.round(y));
   ctx.fillStyle='#0007';
-  ctx.beginPath();ctx.ellipse(0,CELL*.34,CELL*.32,CELL*.1,0,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.ellipse(0,CELL*.29,CELL*.26,CELL*.08,0,0,Math.PI*2);ctx.fill();
   if(bubble||wallSkill||hiddenUntil>frame){
     ctx.strokeStyle=bubble?'#75faff':h.color;
     ctx.fillStyle=bubble?'#64ffff44':'#ffffff22';
-    ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(0,0,CELL*.49,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(0,0,CELL*.44,0,Math.PI*2);ctx.fill();ctx.stroke();
   }
   if(hiddenUntil>frame)ctx.globalAlpha=.48;
   ctx.scale(facing,1);
-  ctx.shadowBlur=5;ctx.shadowColor=h.color;
   ctx.imageSmoothingQuality='high';
-  sprite(ctx,h,0,-lift,CELL*1.12);
+  if(swing){
+    ctx.translate(0,-Math.abs(swing)*CELL*.045);
+    walkSprite(h,size,swing);
+  }else sprite(ctx,h,0,0,size);
   ctx.restore();
 }
 ability.addEventListener('click',castHero);

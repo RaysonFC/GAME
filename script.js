@@ -90,14 +90,15 @@ const OPP={[N]:S,[S]:N,[E]:W,[W]:E};
 const canvas=document.getElementById('c'),ctx=canvas.getContext('2d');
 let CELL=40,W_PX=COLS*CELL,H_PX=ROWS*CELL;
 function resizeCanvas(){
-  canvas.width=window.innerWidth; canvas.height=window.innerHeight;
+  canvas.width=canvas.clientWidth; canvas.height=canvas.clientHeight;
   const portrait=canvas.width<=canvas.height;
   const avH=canvas.height-(portrait?276:108);
   const avW=canvas.width-(portrait?20:320);
   CELL=Math.max(1,Math.floor(Math.min(avW/COLS,avH/ROWS)));
   W_PX=COLS*CELL; H_PX=ROWS*CELL;
 }
-resizeCanvas(); window.addEventListener('resize',resizeCanvas);
+resizeCanvas();
+new ResizeObserver(resizeCanvas).observe(canvas);
 
 // ═══════════════════════════════════════════════════════════
 // CONFIG SETTINGS
@@ -664,11 +665,10 @@ function getOffset(){
   const slack=canvas.height-bottom-top-H_PX;
   return {ox:Math.floor((canvas.width-W_PX)/2),oy:top+Math.floor(slack*(portrait?.5:.75))};
 }
-function drawRadarBeam(){
+function drawRadarBeam(ppx,ppy){
   if(radarTimer<=0)return;
   let tx=monster.x,ty=monster.y;
   if(monster2Active&&monster2.x>=0){const d1=Math.abs(monster.x-player.x)+Math.abs(monster.y-player.y),d2=Math.abs(monster2.x-player.x)+Math.abs(monster2.y-player.y);if(d2<d1){tx=monster2.x;ty=monster2.y;}}
-  const ppx=player.x*CELL+CELL/2,ppy=player.y*CELL+CELL/2;
   const angle=Math.atan2(ty-player.y,tx-player.x),len=CELL*1.4,pulse=0.6+0.4*Math.sin(frame*.15);
   ctx.save();ctx.globalAlpha=.85*pulse;ctx.strokeStyle='#ef4444';ctx.lineWidth=2.5;ctx.shadowColor='#ef4444';ctx.shadowBlur=10;ctx.lineCap='round';
   const ex=ppx+Math.cos(angle)*len,ey=ppy+Math.sin(angle)*len;
@@ -715,13 +715,12 @@ function draw(){
   if(crabActive&&crab.x>=0){ctx.save();if(freezeActive)ctx.globalAlpha=.4;ctx.shadowColor='#fb923c';ctx.shadowBlur=16;em(crab.x*CELL+CELL/2,crab.y*CELL+CELL/2,CELL*.85,'🦀');ctx.restore();}
   if(batActive&&bat.x>=0){ctx.save();if(freezeActive)ctx.globalAlpha=.4;ctx.shadowColor='#a855f7';ctx.shadowBlur=14;const batBob=Math.sin(t*.3)*3;em(bat.x*CELL+CELL/2,bat.y*CELL+CELL/2+batBob,CELL*.82,'🦇');ctx.restore();}
   // Player
-  const ppx=player.x*CELL+CELL/2,ppy=player.y*CELL+CELL/2;
-  ctx.save();ctx.globalAlpha=.25;ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(ppx,ppy+CELL*.3,CELL*.24,CELL*.08,0,0,Math.PI*2);ctx.fill();ctx.restore();
+  const {x:ppx,y:ppy,swing}=heroPose();
   if(speedTimer>0){ctx.save();ctx.globalAlpha=.15+.07*Math.sin(t*.4);ctx.fillStyle='#f7c948';ctx.beginPath();ctx.arc(ppx,ppy,CELL*.7,0,Math.PI*2);ctx.fill();ctx.restore();}
   if(passivePowers.has('shield')){ctx.save();ctx.globalAlpha=.25+.1*Math.sin(t*.2);ctx.strokeStyle='#6366f1';ctx.lineWidth=2;ctx.beginPath();ctx.arc(ppx,ppy,CELL*.55,0,Math.PI*2);ctx.stroke();ctx.restore();}
   if(radarTimer>0){ctx.save();ctx.globalAlpha=.12+.08*Math.sin(t*.2);ctx.strokeStyle='#ef4444';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(ppx,ppy,CELL*.8*(0.9+0.1*Math.sin(t*.1)),0,Math.PI*2);ctx.stroke();ctx.restore();}
-  drawHero(ppx,ppy);
-  drawRadarBeam();
+  drawHero(ppx,ppy,swing);
+  drawRadarBeam(ppx,ppy);
   // Monsters
   if(monster.x>=0){const mpx=monster.x*CELL+CELL/2,mpy=monster.y*CELL+CELL/2;ctx.save();if(freezeActive)ctx.globalAlpha=.4;ctx.shadowColor='#ff2244';ctx.shadowBlur=20;em(mpx+Math.sin(t*.22)*2,mpy,CELL*.9,'👻');ctx.restore();if(freezeActive){ctx.save();em(mpx,mpy-CELL*.5,CELL*.5,'❄️');ctx.restore();}}
   if(monster2Active&&monster2.x>=0){ctx.save();if(freezeActive)ctx.globalAlpha=.4;ctx.shadowColor='#ff6600';ctx.shadowBlur=18;em(monster2.x*CELL+CELL/2+Math.sin(t*.25)*2,monster2.y*CELL+CELL/2,CELL*.85,'👹');ctx.restore();}
@@ -734,7 +733,7 @@ function draw(){
   // Fog with density setting
   if(shouldShowFog()){
     const fp=FOG_PARAMS[cfg.fogDensity]||FOG_PARAMS.normal;
-    const fx=player.x*CELL+CELL/2,fy=player.y*CELL+CELL/2;
+    const fx=ppx,fy=ppy;
     const baseR=CELL*(torchActive?6.5:3.5);
     const fg=ctx.createRadialGradient(fx,fy,baseR*fp.innerR,fx,fy,baseR*fp.outerR);
     fg.addColorStop(0,'rgba(0,0,0,0)');fg.addColorStop(fp.midStop,'rgba(0,0,0,'+fp.alpha1+')');fg.addColorStop(1,'rgba(0,0,0,'+fp.alpha2+')');
@@ -883,8 +882,7 @@ function tryMove(dir){
   if(wallSkill){
     if(!useWallSkill(dir))return;
   }else if(!sec&&!sec2&&!canMove(player.x,player.y,dir))return;
-  lastStep=frame;
-  if(dir===E||dir===W)facing=dir===W?-1:1;
+  beginStride(dir);
   closeDialog();
   trail.push({x:player.x,y:player.y,t:50});
   stamina=Math.max(0,stamina-1);
@@ -1132,13 +1130,23 @@ document.getElementById('config-close').addEventListener('click',()=>document.ge
 // ═══════════════════════════════════════════════════════════
 // KEYBOARD
 // ═══════════════════════════════════════════════════════════
+const movementKeys={arrowup:N,arrowdown:S,arrowright:E,arrowleft:W,w:N,s:S,d:E,a:W};
+const pressedKeys=new Set();
+document.addEventListener('keyup',e=>{
+  if(!pressedKeys.delete(e.key.toLowerCase())||activePointer!==null)return;
+  holdDirection(movementKeys[Array.from(pressedKeys).pop()]||null);
+});
 document.addEventListener('keydown',e=>{
   if(e.target.matches('input,textarea') || document.querySelector('.full-overlay.show:not(#pause-overlay)'))return;
   if(e.code==='Space'&&gameState==='playing'){e.preventDefault();if(!e.repeat)castHero();return;}
   if(e.key==='Escape'){if(gameState==='playing')pauseGame();else if(gameState==='paused')resumeGame();return;}
-  const m={arrowup:N,arrowdown:S,arrowright:E,arrowleft:W,w:N,s:S,d:E,a:W};
-  const dir=m[e.key.toLowerCase()];
-  if(dir){e.preventDefault();tryMove(dir);}
+  const key=e.key.toLowerCase();
+  if(Object.hasOwn(movementKeys,key)&&gameState==='playing'&&activePointer===null){
+    e.preventDefault();
+    if(e.repeat)return;
+    pressedKeys.add(key);
+    holdDirection(movementKeys[key]);
+  }
   if(!e.repeat && /^[123]$/.test(e.key))useSlot(Number(e.key)-1);
 });
 // O joystick e as setas compartilham a repetição e o cancelamento.
@@ -1157,6 +1165,7 @@ function holdDirection(dir){
   step();
 }
 function stopControls(){
+  pressedKeys.clear();
   activePointer=null;
   holdDirection(null);
   knob.style.transform='';
