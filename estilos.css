@@ -881,3 +881,12 @@ body[data-challenge]:not([data-challenge=clock]) .hstat:has(#key-val){display:no
 @media(orientation:landscape) and (max-height:650px){.home #routes{grid-area:4/2}#open-modes{padding:6px}}
 body[data-challenge] .hbadge:has(#lvl-val){display:none}
 .home #routes .open-map{order:0}
+
+#game-overlay.home #routes{display:none}
+#game-overlay:not(.home) #routes{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+#how-to-play,#result-menu{font-size:16px;cursor:pointer;color:#ffe7b3;background:#372243;border:2px solid #dba15c;padding:10px 18px}
+#how-to-play{order:5;width:var(--panel)}
+#modes [data-mode-id=adventure]{background:#483128;border-color:#ffce71}
+#modes h2{margin-bottom:16px}
+@media(orientation:landscape) and (max-height:650px){#how-to-play{grid-area:4/2;padding:6px}}
+@media(max-height:640px){#modes button:not(#close-modes){padding:7px;font-size:13px;margin-top:6px}}

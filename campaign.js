@@ -94,6 +94,7 @@ function startStage(n,bonus=false){
   if(n<1||n>campaign.unlocked)return;
   if(bonus&&!campaign.caches[worldOf(n)])return;
   mapDialog.close();
+  if(modes.open)modes.close();
   if(gameState==='paused'&&n===level&&secretRun===bonus){resumeGame();return;}
   const next=!bonus&&!secretRun&&gameState==='win'&&n===level+1;
   secretRun=bonus;

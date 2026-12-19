@@ -14,7 +14,13 @@ function formatResult(id,value){
   return id==='survival'?value+' ondas':(value/60).toFixed(2).replace('.',',')+' s';
 }
 function showModes(){
-  modes.innerHTML='<button id="close-modes" aria-label="Fechar">✕</button><h2>Modos de jogo</h2><p>'+worlds[worldOf(campaign.unlocked)]+'</p>';
+  modes.innerHTML='<button id="close-modes" aria-label="Fechar">✕</button><h2>Escolha o modo</h2>';
+  const adventure=document.createElement('button');
+  adventure.dataset.modeId='adventure';
+  adventure.innerHTML=artIcon(9)+'<span><strong>Aventura</strong>Escolha uma fase no mapa.'+
+    '<small>'+worlds[worldOf(campaign.unlocked)]+' · Fase '+campaign.unlocked+'</small></span>';
+  adventure.onclick=()=>openMap();
+  modes.appendChild(adventure);
   for(const [id,[name,description,icon]] of Object.entries(challenges)){
     const button=document.createElement('button'),best=recordFor(id);
     button.dataset.modeId=id;
@@ -26,7 +32,7 @@ function showModes(){
   document.getElementById('close-modes').onclick=()=>modes.close();
   modes.showModal();
 }
-document.getElementById('open-modes').onclick=showModes;
+
 modes.addEventListener('keydown',e=>e.stopPropagation());
 function startChallenge(id){
   modes.close();

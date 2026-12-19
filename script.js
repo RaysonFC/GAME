@@ -1052,9 +1052,9 @@ function renderHome(){
   sky.style.setProperty("--column",(i%3)*50+"%");
   sky.style.setProperty("--row",i>=3?"100%":"0%");
   sky.style.setProperty("--crop",i>=3?"75%":"25%");
-  document.getElementById('home-stage').textContent='Mundo '+(i+1)+' · '+worlds[i];
+  document.getElementById('home-stage').textContent='Menu principal';
   document.getElementById('home-stars').textContent='\ue000 '+Object.values(campaign.stars).reduce((a,b)=>a+b,0)+'/180';
-  document.getElementById('ov-btn').textContent='\ue02c '+(n===1&&!campaign.stars[1]?'Jogar':'Continuar')+' · Fase '+n;
+  document.getElementById('ov-btn').textContent='\ue02c Jogar';
   refreshMusicToggle();
 }
 function showOverlay(title,sub,btnText){
@@ -1121,12 +1121,13 @@ document.getElementById('ranking-save-btn').addEventListener('click',saveScore);
 // ═══════════════════════════════════════════════════════════
 let tutStep=0;const TUT_STEPS=document.querySelectorAll('.tut-step').length;
 function buildTutDots(){const d=document.getElementById('tut-dots');d.innerHTML='';for(let i=0;i<TUT_STEPS;i++){const s=document.createElement('div');s.className='tut-dot'+(i===0?' active':'');d.appendChild(s);}}
-function tutNext(){const steps=document.querySelectorAll('.tut-step');steps[tutStep].classList.remove('active');tutStep++;if(tutStep>=TUT_STEPS){closeTutorial();return;}steps[tutStep].classList.add('active');document.querySelectorAll('.tut-dot').forEach((d,i)=>d.classList.toggle('active',i===tutStep));document.getElementById('tut-next').innerHTML=tutStep===TUT_STEPS-1?'\ue020 Jogar!':'Próximo →';}
+function tutNext(){const steps=document.querySelectorAll('.tut-step');steps[tutStep].classList.remove('active');tutStep++;if(tutStep>=TUT_STEPS){closeTutorial();return;}steps[tutStep].classList.add('active');document.querySelectorAll('.tut-dot').forEach((d,i)=>d.classList.toggle('active',i===tutStep));document.getElementById('tut-next').innerHTML=tutStep===TUT_STEPS-1?'Voltar ao menu':'Próximo →';}
 function closeTutorial(){document.getElementById('tutorial-overlay').classList.remove('show');try{localStorage.setItem('lm_tut_done','1');}catch{}}
 function openTutorial(){tutStep=0;document.querySelectorAll('.tut-step').forEach((s,i)=>s.classList.toggle('active',i===0));document.getElementById('tut-next').innerHTML='Próximo →';buildTutDots();document.getElementById('tutorial-overlay').classList.add('show');}
 document.getElementById('tut-next').addEventListener('click',tutNext);
 document.getElementById('tut-skip').addEventListener('click',closeTutorial);
-try{if(!localStorage.getItem('lm_tut_done'))setTimeout(openTutorial,600);}catch{}
+document.getElementById('how-to-play').onclick=openTutorial;
+document.getElementById('result-menu').onclick=quitToMenu;
 
 // ═══════════════════════════════════════════════════════════
 // ACHIEVEMENTS
@@ -1333,7 +1334,7 @@ document.addEventListener('visibilitychange',()=>{
 });
 document.getElementById('ov-btn').addEventListener('click',()=>{
   if(gameState==='win'){openMap(!secretRun&&level<lastStage);return;}
-  if(gameState==='intro')level=campaign.unlocked;
+  if(gameState==='intro'){showModes();return;}
   document.getElementById('game-overlay').classList.remove('show');
   if(gameState==='dead')lives=3+getShopEffect('startLives');
   initLevel();

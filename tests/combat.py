@@ -230,7 +230,7 @@ def test_combat():
           for(let i=0;i<6;i++){
             campaign.unlocked=10*i+1;
             renderHome();
-            if(!document.getElementById('home-stage').textContent.includes(worlds[i]))
+            if(!homeScreen.classList.contains('home')||homeScreen.querySelector('.home-sky').style.getPropertyValue('--column')!==(i%3)*50+'%')
               throw Error('Mundo inicial incorreto');
           }
           for(const skin of SKINS){
@@ -296,6 +296,16 @@ def test_combat():
           document.getElementById('exit-mode').click();
           if(run||score!==345||level!==33||lives!==2||JSON.stringify(campaign)!==campaignBefore)
             throw Error('Campanha alterada');
+        }""")
+        page.evaluate("""()=>{
+          gameState='intro';renderHome();
+          document.getElementById('ov-btn').click();
+          if(!modes.open||mapDialog.open||gameState!=='intro')throw Error('Menu inicial');
+          modes.querySelector('[data-mode-id=adventure]').click();
+          if(!mapDialog.open||gameState!=='intro')throw Error('Escolha de fase');
+          mapDialog.close();
+          if(!modes.open)throw Error('Voltar aos modos');
+          modes.close();
         }""")
         browser.close()
         server.shutdown()
