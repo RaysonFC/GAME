@@ -17,7 +17,7 @@ function resetAttacks(){
 }
 function enemyDefeated(e){
   if(warning?.owner===e)warning=null;
-  const icon=e===monster?12:e===monster2?13:e===crab?14:15;
+  const icon=residents[scene.style].icon;
   falls.push({x:e.x,y:e.y,start:frame,icon,big:e===boss});
   playNotes(392,247,147);
 }
@@ -57,6 +57,7 @@ function prepareAttack(){
     const line=[N,S,E,W].map(d=>corridor(owner,d,range)).find(path=>path.some(p=>sameCell(p,player)));
     if(!line)continue;
     if(owner===crab)return {owner,cells:cross(crab,1),name:'Pinça',color:'#ff9f47',delay:54};
+    if(owner===monster2&&scene.style==='ice')return {owner,cells:line,name:'Espinhos',color:'#7beaff',delay:72};
     if(owner===monster2)return {owner,cells:line,name:'Raio',color:'#ff6256',delay:60};
     const dive=owner===bat;
     return {owner,cells:line,dash:true,name:dive?'Rasante':'Investida',color:dive?'#ce89ff':'#ff879d',delay:dive?42:54};

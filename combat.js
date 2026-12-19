@@ -21,6 +21,12 @@ function initCombat(occupied){
   attackLabel.textContent='Bomba';
   const reserved=new Set([...occupied,...enemies(),...secrets.flatMap(s=>[{x:s.ax,y:s.ay},{x:s.bx,y:s.by}])]
     .map(p=>idx(p.x,p.y)));
+  // Deixa uma saída livre para o único adversário da fase.
+  const target=nearestEnemy();
+  if(target){
+    const d=[N,S,E,W].find(dir=>canMove(target.x,target.y,dir));
+    if(d)reserved.add(idx(target.x+DX[d],target.y+DY[d]));
+  }
   const candidates=[];
   for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){
     if(x+y>2&&!reserved.has(idx(x,y)))candidates.push({x,y});

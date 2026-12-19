@@ -12,7 +12,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').ca
 // ═══════════════════════════════════════════════════════════
 const TIPS = [
   '💡 Pressione as setas brilhantes para passagens secretas!',
-  '🧊 O Gelo congela todos os fantasmas por 8 segundos!',
+  '🧊 O Gelo congela os inimigos por 8 segundos!',
   '📡 O Radar mostra a direção do monstro mais próximo!',
   '🛡️ O Escudo absorve 1 ataque sem perder vida!',
   '✨ Pontos x2 dobra tudo — moedas, chaves, portais!',
@@ -340,7 +340,7 @@ function applyScene(lvl){ sceneIdx=(lvl-1)%SCENES.length; scene=SCENES[sceneIdx]
 // POWER-UPS
 // ═══════════════════════════════════════════════════════════
 const POWERUP_DEFS={
-  freeze:{id:'freeze',icon:'🧊',name:'Gelo',color:'#38bdf8',desc:'Congela fantasmas por 8s',dur:480,type:'timed',minLevel:1,fogOnly:false,
+  freeze:{id:'freeze',icon:'🧊',name:'Gelo',color:'#38bdf8',desc:'Congela inimigos por 8s',dur:480,type:'timed',minLevel:1,fogOnly:false,
     applyFn(){freezeActive=true;freezeTimer=this.dur;showIG('🧊 Fantasmas congelados!');unlockAch('freeze_use');}},
   speed:{id:'speed',icon:'⚡',name:'Turbo',color:'#f7c948',desc:'Velocidade dobrada por 10s',dur:600,type:'timed',minLevel:1,fogOnly:false,
     applyFn(){speedTimer=this.dur;showIG('⚡ Turbo por 10s!');}},
@@ -365,7 +365,7 @@ const POWERUP_DEFS={
   doubleScore:{id:'doubleScore',icon:'✨',name:'Pontos x2',color:'#fde047',desc:'Pontos dobrados nesta fase',dur:-1,type:'passive',minLevel:5,fogOnly:false,
     applyFn(){passivePowers.add('doubleScore');showIG('✨ Pontos x2!');},removeFn(){passivePowers.delete('doubleScore');}},
   bomb:{id:'bomb',icon:'💥',name:'Bomba',color:'#f97316',desc:'Empurra todos os inimigos',dur:-1,type:'instant',minLevel:4,fogOnly:false,
-    applyFn(){if(monster.x>=0)monster={x:COLS-1,y:ROWS-1};if(monster2Active)monster2={x:COLS-1,y:0};if(bossActive)boss={...bossStart};showIG('💥 Boom! Inimigos repelidos!');spawnConfetti();}},
+    applyFn(){repelEnemy();showIG('💥 Boom! Inimigos repelidos!');spawnConfetti();}},
 };
 function pickRandomOffers(lvl){
   const inGame=new Set(['freeze','speed','magnet','torch','radar']);
@@ -461,10 +461,7 @@ let bossActive=false,boss={x:0,y:0},bossHP=0,bossMaxHP=0,bossTimer=0,bossSpeed=0
 let bossStart={x:0,y:0};
 
 
-function initBoss(){
-  if(level%5!==0) return;
-  const excl=[{...player},{...exit},...keys,{...monster}];
-  const bp=placeRandom(excl);
+function initBoss(bp){
   boss={...bp}; bossStart={...bp};
   bossHP=bossMaxHP=8+level*2; bossTimer=0; bossSpeed=Math.max(30,70-level*2);
   bossActive=true;
@@ -484,6 +481,7 @@ function damageBoss(blast=false){
   if(fill){fill.classList.add('damage');setTimeout(()=>fill.classList.remove('damage'),220);}
   if(bossHP<=0){
     enemyDefeated(boss);
+    dangerDist=999;
     bossActive=false;
     const bw=document.getElementById('boss-bar-wrap');if(bw)bw.classList.remove('visible');
     const pts=500*level*(passivePowers.has('doubleScore')?2:1);
@@ -498,19 +496,41 @@ function damageBoss(blast=false){
 // ═══════════════════════════════════════════════════════════
 // ENEMY TYPES
 // ═══════════════════════════════════════════════════════════
-// enemy2 = 2nd ghost (existing monster2)
-// crab   = slow but aggressive — appears level 4+
-// bat    = very fast, random — appears level 5+
+const residents={
+  forest:{name:'Cogumelo Bravo',icon:16,hint:'Desvie da investida. Use Bomba (B) para abrir caminho.'},
+  cave:{name:'Morcego',icon:15,hint:'Saia do corredor antes do rasante.'},
+  ocean:{name:'Caranguejo',icon:14,hint:'Afaste-se das pinças quando aparecer o aviso.'},
+  volcano:{name:'Demônio de Lava',icon:13,hint:'Dobre a esquina para escapar do raio.'},
+  ice:{name:'Ouriço de Cristal',icon:17,hint:'Evite a linha de espinhos de gelo.'},
+  night:{name:'Fantasma',icon:12,hint:'Fique de olho na investida pela névoa.'}
+};
 let crab={x:-99,y:-99},crabTimer=0,crabActive=false;
 let bat={x:-99,y:-99},batTimer=0,batActive=false;
-
-function initExtraEnemies(){
-  crabActive=level>=4;
-  batActive=level>=5;
-  if(crabActive){const cp=placeRandom([{...player},{...exit},...keys,{...monster}]);crab={...cp};crabTimer=0;}
-  else crab={x:-99,y:-99};
-  if(batActive){const bp=placeRandom([{...player},{...exit},...keys,{...monster}]);bat={...bp};batTimer=0;}
-  else bat={x:-99,y:-99};
+function repelEnemy(){
+  const enemy=nearestEnemy();
+  if(!enemy)return;
+  warning=null;
+  Object.assign(enemy,enemy===boss?bossStart:placeRandom([player,exit,...keys]));
+}
+function spawnResident(occupied){
+  monster={x:-99,y:-99};monster2={x:-99,y:-99};
+  crab={x:-99,y:-99};bat={x:-99,y:-99};
+  monsterTimer=monster2Timer=crabTimer=batTimer=bossTimer=0;
+  monster2Active=crabActive=batActive=bossActive=false;
+  document.getElementById('boss-bar-wrap').classList.remove('visible');
+  const choices=[];
+  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){
+    if(x+y>=5&&!occupied.some(p=>p.x===x&&p.y===y))choices.push({x,y});
+  }
+  const pos=choices[Math.floor(Math.random()*choices.length)]||placeRandom(occupied);
+  if(level%5===0){initBoss(pos);return;}
+  switch(scene.style){
+    case 'cave': bat=pos;batActive=true;break;
+    case 'ocean': crab=pos;crabActive=true;break;
+    case 'volcano':
+    case 'ice': monster2=pos;monster2Active=true;break;
+    default: monster=pos;
+  }
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -587,15 +607,13 @@ function initLevel(){
   const quads=[{minX:0,maxX:Math.floor(COLS/2),minY:0,maxY:Math.floor(ROWS/2)},{minX:Math.floor(COLS/2),maxX:COLS,minY:0,maxY:Math.floor(ROWS/2)},{minX:0,maxX:Math.floor(COLS/2),minY:Math.floor(ROWS/2),maxY:ROWS}];
   for(let i=0;i<totalKeys;i++){const q=quads[i];let k,t=0;do{k={x:q.minX+Math.floor(Math.random()*(q.maxX-q.minX)),y:q.minY+Math.floor(Math.random()*(q.maxY-q.minY))};t++;}while(t<40&&taken.some(e=>e.x===k.x&&e.y===k.y));keys.push({x:k.x,y:k.y,collected:false});taken.push({...k});}
 
-  monster={x:COLS-1,y:ROWS-1};monsterTimer=0;
-  if(level>=3){monster2={x:COLS-1,y:0};monster2Timer=0;monster2Active=true;}else{monster2Active=false;monster2={x:-99,y:-99};}
-
+  applyScene(level);
   secrets=[];
   for(let i=0;i<Math.min(3+level,Math.floor(COLS*ROWS/12));i++){let ax,ay,bx,by,dir,t=0;do{ax=Math.floor(Math.random()*(COLS-2))+1;ay=Math.floor(Math.random()*(ROWS-2))+1;dir=[N,S,E,W][Math.floor(Math.random()*4)];bx=ax+DX[dir];by=ay+DY[dir];t++;}while(t<50&&(bx<0||bx>=COLS||by<0||by>=ROWS||(grid[idx(ax,ay)]&dir)||secrets.some(s=>s.ax===ax&&s.ay===ay)));if(t<50&&bx>=0&&bx<COLS)secrets.push({ax,ay,bx,by,dir});}
 
   portals=[];const nP=Math.min(1+Math.floor(level/2),4),pC=['#a855f7','#06b6d4','#f59e0b','#10b981'];
   // Portais em becos sem saída preservam o caminho normal até cada objetivo.
-  const occupied=[...taken,monster2];
+  const occupied=[...taken];
   const ends=[];
   for(let i=0;i<grid.length;i++){
     const x=i%COLS,y=Math.floor(i/COLS);
@@ -625,12 +643,7 @@ function initLevel(){
     coins.push({...pos,collected:false});
   }
 
-  // Boss
-  bossActive=false;const bw=document.getElementById('boss-bar-wrap');if(bw)bw.classList.remove('visible');
-  initBoss();
-
-  // Extra enemies
-  initExtraEnemies();
+  spawnResident(occupied);
   initCombat(occupied);
 
   // Extra lives from shop
@@ -639,7 +652,7 @@ function initLevel(){
 
   stamina=100;trail=[];freezeActive=false;freezeTimer=0;speedTimer=0;magnetTimer=0;dangerDist=999;
 
-  applyLevelRules();initInventory();applyScene(level);
+  applyLevelRules();initInventory();
 
   document.getElementById('key-val').textContent=0;
   document.getElementById('key-total').textContent=totalKeys;
@@ -707,8 +720,6 @@ function draw(){
   drawPickups();
   drawCombat();
   drawEncounters();
-  if(crabActive)drawCreature(14,crab,.78,'#ff853b');
-  if(batActive)drawCreature(15,bat,.82,'#bf7bff');
   // Player
   const {x:ppx,y:ppy,phase}=heroPose();
   if(speedTimer>0){ctx.save();ctx.globalAlpha=.15+.07*Math.sin(t*.4);ctx.fillStyle='#f7c948';ctx.beginPath();ctx.arc(ppx,ppy,CELL*.7,0,Math.PI*2);ctx.fill();ctx.restore();}
@@ -716,8 +727,10 @@ function draw(){
   if(radarTimer>0){ctx.save();ctx.globalAlpha=.12+.08*Math.sin(t*.2);ctx.strokeStyle='#ef4444';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(ppx,ppy,CELL*.8*(0.9+0.1*Math.sin(t*.1)),0,Math.PI*2);ctx.stroke();ctx.restore();}
   drawHero(ppx,ppy,phase);
   drawRadarBeam(ppx,ppy);
-  drawCreature(12,monster,.81,'#fb7185');
-  if(monster2Active)drawCreature(13,monster2,.81,'#ff6500');
+  if(!bossActive){
+    const resident=nearestEnemy();
+    if(resident)drawCreature(residents[scene.style].icon,resident,.81,scene.glow);
+  }
   // Global tints
   if(freezeActive){ctx.save();ctx.globalAlpha=.09+.04*Math.sin(t*.2);ctx.fillStyle='#38bdf8';ctx.fillRect(0,0,W_PX,H_PX);ctx.restore();}
   if(speedTimer>0){ctx.save();ctx.globalAlpha=.05+.02*Math.sin(t*.3);ctx.fillStyle='#f7c948';ctx.fillRect(0,0,W_PX,H_PX);ctx.restore();}
@@ -799,7 +812,10 @@ function tickGame(){
     if(gameState!=='playing')return;
     updateAbility();
     stamina=Math.min(100,stamina+.15+getShopEffect('staminaRegen')*.08);
-    if(frame%2===0)recordingMoves.push({px:player.x,py:player.y,mx:monster.x,my:monster.y,skin:activeSkin});
+    if(frame%2===0){
+      const target=nearestEnemy();
+      recordingMoves.push({px:player.x,py:player.y,mx:target?.x??-1,my:target?.y??-1,skin:activeSkin});
+    }
     tickPowerTimers();tickMagnet();tickCombat();tickAttacks();
     if(gameState!=='playing')return;
 
@@ -864,8 +880,7 @@ function hitPlayer(){
   _dailyNoHit=false;
   if(passivePowers.has('shield')){
     passivePowers.delete('shield');showIG('🛡️ Escudo destruído!');
-    if(monster.x>=0)monster={x:COLS-1,y:ROWS-1};if(monster2Active)monster2={x:COLS-1,y:0};
-    if(bossActive)boss={...bossStart};
+    repelEnemy();
     unlockAch('shield_save');
     const fl=document.createElement('div');fl.className='hit-flash';document.body.appendChild(fl);setTimeout(()=>{if(fl.parentNode)fl.remove();},350);
     return;
@@ -873,7 +888,7 @@ function hitPlayer(){
   lives--;document.getElementById('lives-val').textContent=lives;scheduleSave();
   const fl=document.createElement('div');fl.className='hit-flash';document.body.appendChild(fl);setTimeout(()=>{if(fl.parentNode)fl.remove();},350);
   if(lives<=0){saveReplay();stopControls();gameState='dead';showOverlay('💀 Game Over!','Suas vidas acabaram!','😤 Tentar de Novo');}
-  else{player={x:0,y:0};if(monster.x>=0)monster=placeRandom([{...player},{...exit},...keys]);showIG('💔 Restam: '+lives);}
+  else{player={x:0,y:0};repelEnemy();showIG('💔 Restam: '+lives);}
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -966,17 +981,13 @@ function spawnConfetti(){const colors=['#f7c948','#a855f7','#22c55e','#38bdf8','
 // ═══════════════════════════════════════════════════════════
 // DIALOGS
 // ═══════════════════════════════════════════════════════════
-const DLGS={
-  1:'Colete as chaves e fuja! Use Bomba (B) para detonar outras bombas. Saia das casas marcadas com !',
-  2:'Fase 2 — Caverna! Cuidado com as armadilhas no chão!',
-  3:'Fase 3 — Oceano! Névoa desceu... e um 2º monstro chegou! Ache o 📡 e a 🔦!',
-  4:'Fase 4 — Vulcão! Um caranguejo apareceu! Use os portais de lava!',
-  5:'Fase 5 — Gelo! Um morcego veloíssimo chegou! E uma nova fase começa...',
-  6:'Fase 6 — Noite Eterna! Todos os inimigos juntos. Boa sorte!',
-};
 let dialogTimer=null;
 function showDialog(lvl){
-  const txt=DLGS[((lvl-1)%6)+1]+(level%5===0?'\n⚠️ FASE DE CHEFE!':'');
+  const resident=residents[scene.style];
+  const detail=bossActive
+    ? guardians[sceneIdx][0]+' — desvie de '+guardians[sceneIdx][1]+'!'
+    : resident.name+' — '+resident.hint;
+  const txt='Fase '+lvl+' · '+scene.name+'\n'+detail;
   document.getElementById('dialog-text').textContent=txt;
   document.getElementById('dialog-box').classList.add('show');
   clearTimeout(dialogTimer);dialogTimer=setTimeout(closeDialog,5500);
@@ -989,7 +1000,7 @@ document.getElementById('dialog-close-btn').addEventListener('click',closeDialog
 // ═══════════════════════════════════════════════════════════
 function pauseGame(){if(gameState!=='playing')return;stopControls();gameState='paused';syncMusic();document.getElementById('pause-overlay').classList.add('show');}
 function resumeGame(){if(gameState!=='paused')return;gameState='playing';document.getElementById('pause-overlay').classList.remove('show');}
-function quitToMenu(){document.getElementById('pause-overlay').classList.remove('show');saveGame();gameState='intro';showOverlay('Labirinto<br>Mágico!','Colete as chaves e encontre a saída.\nCuidado com o fantasma!','▶ Jogar!');}
+function quitToMenu(){document.getElementById('pause-overlay').classList.remove('show');saveGame();gameState='intro';showOverlay('Labirinto<br>Mágico!','Colete as chaves e encontre a saída.\nCada cenário tem seu próprio adversário.','▶ Jogar!');}
 document.getElementById('btn-resume').addEventListener('click',resumeGame);
 document.getElementById('btn-quit').addEventListener('click',quitToMenu);
 
@@ -1085,7 +1096,7 @@ function startRecording(){recordingMoves=[];}
 function saveReplay(){replayData={level,moves:[...recordingMoves],grid:[...grid],keys:JSON.parse(JSON.stringify(keys)),exit:{...exit},cols:COLS,rows:ROWS};}
 function openReplay(){document.getElementById('replay-overlay').classList.add('show');if(!replayData){document.getElementById('replay-empty').style.display='block';document.getElementById('replay-content').style.display='none';}else{document.getElementById('replay-empty').style.display='none';document.getElementById('replay-content').style.display='flex';document.getElementById('replay-info').textContent='Nível '+replayData.level+' — '+replayData.moves.length+' frames';drawReplayFrame(0);}}
 function closeReplay(){stopReplay();document.getElementById('replay-overlay').classList.remove('show');}
-function drawReplayFrame(i){const rc=document.getElementById('replay-canvas'),rx=rc.getContext('2d');if(!replayData)return;const{moves:mv,grid:rg,keys:rk,exit:re,cols,rows}=replayData,rw=rc.width,rh=rc.height,cs=Math.floor(Math.min(rw/cols,rh/rows)),ox=Math.floor((rw-cols*cs)/2),oy=Math.floor((rh-rows*cs)/2);rx.fillStyle='#060a14';rx.fillRect(0,0,rw,rh);for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){rx.fillStyle=(x+y)%2===0?'#1c0c38':'#1f0e3e';rx.fillRect(ox+x*cs,oy+y*cs,cs,cs);}for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){const g=rg[y*cols+x];rx.strokeStyle='#5a3fa0';rx.lineWidth=1.5;rx.lineCap='square';if(!(g&N)){rx.beginPath();rx.moveTo(ox+x*cs,oy+y*cs);rx.lineTo(ox+(x+1)*cs,oy+y*cs);rx.stroke();}if(!(g&S)){rx.beginPath();rx.moveTo(ox+x*cs,oy+(y+1)*cs);rx.lineTo(ox+(x+1)*cs,oy+(y+1)*cs);rx.stroke();}if(!(g&E)){rx.beginPath();rx.moveTo(ox+(x+1)*cs,oy+y*cs);rx.lineTo(ox+(x+1)*cs,oy+(y+1)*cs);rx.stroke();}if(!(g&W)){rx.beginPath();rx.moveTo(ox+x*cs,oy+y*cs);rx.lineTo(ox+x*cs,oy+(y+1)*cs);rx.stroke();}}rx.font=cs*.75+'px serif';rx.textAlign='center';rx.textBaseline='middle';rx.fillText('🚪',ox+re.x*cs+cs/2,oy+re.y*cs+cs/2);for(const k of rk){if(!k.collected)rx.fillText('🔑',ox+k.x*cs+cs/2,oy+k.y*cs+cs/2);}if(i>0){for(let j=Math.max(0,i-12);j<i;j++){const m=mv[j];rx.save();rx.globalAlpha=(j-Math.max(0,i-12))/12*.35;rx.fillStyle='#c084fc';rx.beginPath();rx.arc(ox+m.px*cs+cs/2,oy+m.py*cs+cs/2,cs*.18,0,Math.PI*2);rx.fill();rx.restore();}}if(i<mv.length){const m=mv[i];rx.font=cs*.82+'px serif';const hero=heroes.find(h=>h.id===m.skin);if(hero&&atlas.naturalWidth)sprite(rx,hero,ox+m.px*cs+cs/2,oy+m.py*cs+cs/2,cs);else rx.fillText(SKINS.find(s=>s.id===m.skin)?.emoji||'🧚',ox+m.px*cs+cs/2,oy+m.py*cs+cs/2);rx.globalAlpha=.6;rx.fillText('👻',ox+m.mx*cs+cs/2,oy+m.my*cs+cs/2);rx.globalAlpha=1;}document.getElementById('replay-fill').style.width=(mv.length?Math.round(i/mv.length*100):0)+'%';}
+function drawReplayFrame(i){const rc=document.getElementById('replay-canvas'),rx=rc.getContext('2d');if(!replayData)return;const{moves:mv,grid:rg,keys:rk,exit:re,cols,rows}=replayData,rw=rc.width,rh=rc.height,cs=Math.floor(Math.min(rw/cols,rh/rows)),ox=Math.floor((rw-cols*cs)/2),oy=Math.floor((rh-rows*cs)/2);rx.fillStyle='#060a14';rx.fillRect(0,0,rw,rh);for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){rx.fillStyle=(x+y)%2===0?'#1c0c38':'#1f0e3e';rx.fillRect(ox+x*cs,oy+y*cs,cs,cs);}for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){const g=rg[y*cols+x];rx.strokeStyle='#5a3fa0';rx.lineWidth=1.5;rx.lineCap='square';if(!(g&N)){rx.beginPath();rx.moveTo(ox+x*cs,oy+y*cs);rx.lineTo(ox+(x+1)*cs,oy+y*cs);rx.stroke();}if(!(g&S)){rx.beginPath();rx.moveTo(ox+x*cs,oy+(y+1)*cs);rx.lineTo(ox+(x+1)*cs,oy+(y+1)*cs);rx.stroke();}if(!(g&E)){rx.beginPath();rx.moveTo(ox+(x+1)*cs,oy+y*cs);rx.lineTo(ox+(x+1)*cs,oy+(y+1)*cs);rx.stroke();}if(!(g&W)){rx.beginPath();rx.moveTo(ox+x*cs,oy+y*cs);rx.lineTo(ox+x*cs,oy+(y+1)*cs);rx.stroke();}}rx.font=cs*.75+'px serif';rx.textAlign='center';rx.textBaseline='middle';rx.fillText('🚪',ox+re.x*cs+cs/2,oy+re.y*cs+cs/2);for(const k of rk){if(!k.collected)rx.fillText('🔑',ox+k.x*cs+cs/2,oy+k.y*cs+cs/2);}if(i>0){for(let j=Math.max(0,i-12);j<i;j++){const m=mv[j];rx.save();rx.globalAlpha=(j-Math.max(0,i-12))/12*.35;rx.fillStyle='#c084fc';rx.beginPath();rx.arc(ox+m.px*cs+cs/2,oy+m.py*cs+cs/2,cs*.18,0,Math.PI*2);rx.fill();rx.restore();}}if(i<mv.length){const m=mv[i];rx.font=cs*.82+'px serif';const hero=heroes.find(h=>h.id===m.skin);if(hero&&atlas.naturalWidth)sprite(rx,hero,ox+m.px*cs+cs/2,oy+m.py*cs+cs/2,cs);else rx.fillText(SKINS.find(s=>s.id===m.skin)?.emoji||'🧚',ox+m.px*cs+cs/2,oy+m.py*cs+cs/2);if(m.mx>=0)drawReplayEnemy(rx,replayData.level,ox+m.mx*cs,oy+m.my*cs,cs);}document.getElementById('replay-fill').style.width=(mv.length?Math.round(i/mv.length*100):0)+'%';}
 function toggleReplayPlay(){if(!replayData)return;if(replayPlaying){stopReplay();return;}replayPlaying=true;replayIdx=0;document.getElementById('rp-play-btn').textContent='⏸ Pausar';replayInterval=setInterval(()=>{if(replayIdx>=replayData.moves.length){stopReplay();return;}drawReplayFrame(replayIdx);replayIdx+=2;},50);}
 function stopReplay(){replayPlaying=false;clearInterval(replayInterval);replayInterval=null;document.getElementById('rp-play-btn').textContent='▶ Play';}
 document.getElementById('replay-close').addEventListener('click',closeReplay);

@@ -1,13 +1,27 @@
 // Atlas 4 × 4. O mesmo índice identifica o desenho no tabuleiro e na interface.
 const objects=new Image();
 objects.src='objects.png';
+const wildlife=new Image();
+wildlife.src='wildlife.png';
+function paintIcon(c,index,x,y,size){
+  const extra=index>=16,art=extra?wildlife:objects;
+  if(!art.naturalWidth)return;
+  const columns=extra?2:4,slot=extra?index-16:index,side=art.naturalWidth/columns;
+  c.drawImage(art,slot%columns*side,Math.floor(slot/columns)*side,side,side,x,y,size,size);
+}
+function drawReplayEnemy(c,lvl,x,y,size){
+  const i=(lvl-1)%SCENES.length;
+  if(lvl%5!==0)return paintIcon(c,residents[SCENES[i].style].icon,x,y,size);
+  const side=bossAtlas.naturalWidth/3;
+  if(side)c.drawImage(bossAtlas,i%3*side,Math.floor(i/3)*side,side,side,x,y,size,size);
+}
 const powerArt={freeze:3,speed:4,magnet:5,torch:6,radar:7};
 function artIcon(index){
   return `<i class="pixel-icon" aria-hidden="true" style="background-position:${index%4*100/3}% ${Math.floor(index/4)*100/3}%"></i>`;
 }
 function drawObject(index,x,y,scale,{lift=0,glow,turn=0,width=1,alpha=1}={}){
   if(!objects.naturalWidth)return;
-  const side=objects.naturalWidth/4;
+
   const size=Math.round(CELL*scale);
   ctx.save();
   ctx.translate(Math.round((x+.5)*CELL),Math.round((y+.5)*CELL));
@@ -21,7 +35,7 @@ function drawObject(index,x,y,scale,{lift=0,glow,turn=0,width=1,alpha=1}={}){
   ctx.globalAlpha=alpha;
   if(glow){ctx.shadowColor=glow;ctx.shadowBlur=7;}
   ctx.imageSmoothingQuality='high';
-  ctx.drawImage(objects,index%4*side,Math.floor(index/4)*side,side,side,-size/2,-size/2,size,size);
+  paintIcon(ctx,index,-size/2,-size/2,size);
   ctx.restore();
 }
 function drawPickups(){
