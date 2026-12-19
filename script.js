@@ -92,7 +92,7 @@ let CELL=40,W_PX=COLS*CELL,H_PX=ROWS*CELL;
 function resizeCanvas(){
   canvas.width=canvas.clientWidth; canvas.height=canvas.clientHeight;
   const portrait=canvas.width<=canvas.height;
-  const avH=canvas.height-(portrait?276:108);
+  const avH=canvas.height-(portrait?316:108);
   const avW=canvas.width-(portrait?20:320);
   CELL=Math.max(1,Math.floor(Math.min(avW/COLS,avH/ROWS)));
   W_PX=COLS*CELL; H_PX=ROWS*CELL;
@@ -518,13 +518,13 @@ function showPowerPick(onDone){
 // ═══════════════════════════════════════════════════════════
 // BOSS SYSTEM
 // ═══════════════════════════════════════════════════════════
-let bossActive=false,boss={x:0,y:0},bossHP=0,bossMaxHP=0,bossTimer=0,bossSpeed=0;
+let bossActive=false,boss={x:0,y:0},bossHP=0,bossMaxHP=0,bossSpeed=0;
 let bossStart={x:0,y:0};
 
 
 function initBoss(bp){
   boss={...bp}; bossStart={...bp};
-  bossHP=bossMaxHP=9+sceneIdx*3; bossTimer=0; bossSpeed=60-sceneIdx*5;
+  bossHP=bossMaxHP=9+sceneIdx*3; bossSpeed=60-sceneIdx*5;
   bossActive=true;
   updateBossBar();
   showIG('\ue01c CHEFE APARECEU! Lv.'+level);
@@ -537,7 +537,7 @@ function updateBossBar(){
 function damageBoss(blast=false){
   if(!bossActive) return;
   if(freezeActive&&!blast)return;
-  bossHP=Math.max(0,bossHP-(blast?3:1));updateBossBar();
+  bossHP=Math.max(0,bossHP-(blast?3:1));updateBossBar();transformBoss();
   const fill=document.getElementById('boss-bar-fill');
   if(fill){fill.classList.add('damage');setTimeout(()=>fill.classList.remove('damage'),220);}
   if(bossHP<=0){
@@ -565,8 +565,8 @@ const residents={
   ice:{name:'Ouriço de Cristal',icon:17,hint:'Evite a linha de espinhos de gelo.'},
   night:{name:'Fantasma',icon:12,hint:'Fique de olho na investida pela névoa.'}
 };
-let crab={x:-99,y:-99},crabTimer=0,crabActive=false;
-let bat={x:-99,y:-99},batTimer=0,batActive=false;
+let crab={x:-99,y:-99},crabActive=false;
+let bat={x:-99,y:-99},batActive=false;
 function repelEnemy(){
   const enemy=nearestEnemy();
   if(!enemy)return;
@@ -576,7 +576,6 @@ function repelEnemy(){
 function spawnResident(occupied){
   monster={x:-99,y:-99};monster2={x:-99,y:-99};
   crab={x:-99,y:-99};bat={x:-99,y:-99};
-  monsterTimer=monster2Timer=crabTimer=batTimer=bossTimer=0;
   monster2Active=crabActive=batActive=bossActive=false;
   document.getElementById('boss-bar-wrap').classList.remove('visible');
   const choices=[];
@@ -601,8 +600,8 @@ let grid=[],player={x:0,y:0},monster={x:COLS-1,y:ROWS-1};
 let keys=[],exit={x:COLS-1,y:ROWS-1},secrets=[],portals=[],traps=[],coins=[];
 let inLevelItems=[];
 let keysCollected=0,totalKeys=1;
-let monsterSpeed=80,monsterTimer=0;
-let monster2={x:-99,y:-99},monster2Timer=0,monster2Speed=90,monster2Active=false;
+let monsterSpeed=80;
+let monster2={x:-99,y:-99},monster2Speed=90,monster2Active=false;
 let level=1,score=0,lives=3,stamina=100;
 let trail=[],dangerDist=999,frame=0;
 let gameState='intro',achCoinTotal=0;
@@ -613,13 +612,6 @@ let gameState='intro',achCoinTotal=0;
 function genMaze(){grid=new Array(COLS*ROWS).fill(0);const vis=new Array(COLS*ROWS).fill(false),stk=[0];vis[0]=true;while(stk.length){const cur=stk[stk.length-1],cx=cur%COLS,cy=Math.floor(cur/COLS);const dirs=[N,S,E,W].sort(()=>Math.random()-.5);let mv=false;for(const d of dirs){const nx=cx+DX[d],ny=cy+DY[d];if(nx<0||nx>=COLS||ny<0||ny>=ROWS)continue;const ni=ny*COLS+nx;if(!vis[ni]){grid[cur]|=d;grid[ni]|=OPP[d];vis[ni]=true;stk.push(ni);mv=true;break;}}if(!mv)stk.pop();}}
 function idx(x,y){return y*COLS+x;}
 function canMove(x,y,d){if(x<0||x>=COLS||y<0||y>=ROWS)return false;return !!(grid[idx(x,y)]&d);}
-function bfs(sx,sy,tx,ty){
-  if(sx===tx&&sy===ty)return null;
-  const dist=new Array(COLS*ROWS).fill(-1),prev=new Array(COLS*ROWS).fill(-1),q=[idx(sx,sy)];dist[idx(sx,sy)]=0;
-  while(q.length){const cur=q.shift(),cx=cur%COLS,cy=Math.floor(cur/COLS);for(const d of[N,S,E,W]){if(!canWalk(cx,cy,d))continue;const nx=cx+DX[d],ny=cy+DY[d];if(nx<0||nx>=COLS||ny<0||ny>=ROWS)continue;const ni=idx(nx,ny);if(dist[ni]===-1){dist[ni]=dist[cur]+1;prev[ni]=cur;q.push(ni);}}}
-  dangerDist=dist[idx(tx,ty)]>=0?dist[idx(tx,ty)]:999;
-  let cur=idx(tx,ty);while(prev[cur]!==idx(sx,sy)&&prev[cur]!==-1)cur=prev[cur];if(prev[cur]===idx(sx,sy))return cur;return null;
-}
 function placeRandom(excl){let x,y,t=0;do{x=Math.floor(Math.random()*COLS);y=Math.floor(Math.random()*ROWS);t++;}while(t<200&&(blocked(x,y)||excl.some(e=>e&&e.x===x&&e.y===y)));return{x,y};}
 
 // ═══════════════════════════════════════════════════════════
@@ -648,7 +640,7 @@ function initLevel(){
   obstacles.clear();
   // A orientação pode mudar durante a partida sem alterar as paredes já geradas.
   const size=Math.max(1,Math.floor((canvas.width-20)/COLS));
-  ROWS=canvas.height>canvas.width ? Math.min(13,Math.max(9,Math.round((canvas.height-276)/size))) : 9;
+  ROWS=canvas.height>canvas.width ? Math.min(13,Math.max(9,Math.round((canvas.height-316)/size))) : 9;
   resizeCanvas();
   bursts.length=0;
   resetHero();
@@ -737,7 +729,7 @@ const bgStars=[];for(let i=0;i<90;i++)bgStars.push({px:Math.random(),py:Math.ran
 
 function getOffset(){
   const portrait=canvas.width<=canvas.height;
-  const bottom=portrait?170:10;
+  const bottom=portrait?210:10;
   const top=portrait?94:48;
   const slack=canvas.height-bottom-top-H_PX;
   return {ox:Math.floor((canvas.width-W_PX)/2),oy:top+Math.floor(slack*(portrait?.5:.75))};
@@ -810,7 +802,7 @@ function draw(){
     ctx.fillStyle=fg;ctx.fillRect(0,0,W_PX,H_PX);
   }
   drawBursts();
-  drawWarnings();
+  drawPreview();drawWarnings();
   ctx.restore();
   drawMinimap();updateHUD();
   if(radarTimer>0)updateRadarHUD();
@@ -823,7 +815,7 @@ function updateHUD(){
   document.getElementById('danger-bar').style.width=pct+'%';
   if(pct>85)achMaxDanger=true;
   if(bossActive){
-    const title=guardians[sceneIdx][0]+' · '+(warning?.owner===boss?warning.name:bossHP+'/'+bossMaxHP);
+    const title=guardians[sceneIdx][0]+' '+['I','II','III'][form]+' · '+(warning?.owner===boss?warning.name:bossHP+'/'+bossMaxHP);
     const label=document.getElementById('boss-bar-label');
     if(label.textContent!==title)label.textContent=title;
   }
@@ -885,49 +877,15 @@ function tickGame(){
     tickAttacks();
     if(gameState!=='playing')return;
 
-    // Monster 1
-    if(monster.x>=0){
-      if(warning?.owner!==monster)monsterTimer++;
-      if(monsterTimer>=monsterSpeed){monsterTimer=0;
-        if(!freezeActive){const rnd=passivePowers.has('dumbMonster')?.70:.35;if(Math.random()<rnd){const rd=[N,S,E,W].filter(d=>canWalk(monster.x,monster.y,d));if(rd.length>0){const d=rd[Math.floor(Math.random()*rd.length)];monster.x+=DX[d];monster.y+=DY[d];}}else{const nxt=bfs(monster.x,monster.y,player.x,player.y);if(nxt!==null){monster.x=nxt%COLS;monster.y=Math.floor(nxt/COLS);}}}
-        if(monster.x===player.x&&monster.y===player.y)hitPlayer();
-      }
-    }
-    // Monster 2
-    if(monster2Active&&monster2.x>=0){
-      if(warning?.owner!==monster2)monster2Timer++;
-      if(monster2Timer>=monster2Speed){monster2Timer=0;
-        if(!freezeActive){if(Math.random()<.35){const rd=[N,S,E,W].filter(d=>canWalk(monster2.x,monster2.y,d));if(rd.length>0){const d=rd[Math.floor(Math.random()*rd.length)];monster2.x+=DX[d];monster2.y+=DY[d];}}else{const nxt=bfs(monster2.x,monster2.y,player.x,player.y);if(nxt!==null){monster2.x=nxt%COLS;monster2.y=Math.floor(nxt/COLS);}}}
-        if(monster2.x===player.x&&monster2.y===player.y)hitPlayer();
-      }
-    }
-    // Crab (slow, follows BFS always)
-    if(crabActive&&crab.x>=0){
-      if(warning?.owner!==crab)crabTimer++;
-      if(crabTimer>=Math.max(70,120-level*4)){crabTimer=0;
-        if(!freezeActive){const nxt=bfs(crab.x,crab.y,player.x,player.y);if(nxt!==null){crab.x=nxt%COLS;crab.y=Math.floor(nxt/COLS);}}
-        if(crab.x===player.x&&crab.y===player.y)hitPlayer();
-      }
-    }
-    // Bat (very fast, random 60%)
-    if(batActive&&bat.x>=0){
-      if(warning?.owner!==bat)batTimer++;
-      if(batTimer>=Math.max(25,50-level*2)){batTimer=0;
-        if(!freezeActive){if(Math.random()<.6){const rd=[N,S,E,W].filter(d=>canWalk(bat.x,bat.y,d));if(rd.length>0){const d=rd[Math.floor(Math.random()*rd.length)];bat.x+=DX[d];bat.y+=DY[d];}}else{const nxt=bfs(bat.x,bat.y,player.x,player.y);if(nxt!==null){bat.x=nxt%COLS;bat.y=Math.floor(nxt/COLS);}}}
-        if(bat.x===player.x&&bat.y===player.y)hitPlayer();
-      }
-    }
-    // Boss AI
-    if(bossActive){
-      if(warning?.owner!==boss)bossTimer++;
-      if(bossTimer>=bossSpeed){bossTimer=0;
-        if(!freezeActive){
-          // Boss teleports randomly 20% of the time
-          if(Math.random()<.2){const bp=placeRandom([{...player}]);boss={...bp};}
-          else{const nxt=bfs(boss.x,boss.y,player.x,player.y);if(nxt!==null){boss.x=nxt%COLS;boss.y=Math.floor(nxt/COLS);}}
-        }
-        if(boss.x===player.x&&boss.y===player.y)hitPlayer();
-      }
+    for(const enemy of enemies()){
+      if(warning?.owner===enemy||freezeActive)continue;
+      const interval=enemy===boss?bossSpeed:enemy===monster?monsterSpeed:
+        enemy===monster2?monster2Speed:enemy===crab?Math.max(70,120-level*4):Math.max(25,50-level*2);
+      enemy.moveTicks=(enemy.moveTicks||0)+1;
+      if(enemy.moveTicks<interval)continue;
+      enemy.moveTicks=0;
+      moveEnemy(enemy);
+      if(sameCell(enemy,player))hitPlayer();
     }
     if(frame%1800===0)saveGame();
 
@@ -1271,6 +1229,11 @@ document.addEventListener('keyup',e=>{
 });
 document.addEventListener('keydown',e=>{
   if(e.target.matches('input,textarea') || document.querySelector('.full-overlay.show:not(#pause-overlay)'))return;
+  if(gameState==='playing'&&['KeyC','KeyV','KeyR'].includes(e.code)){
+    e.preventDefault();
+    if(!e.repeat)({KeyC:elementButton,KeyV:fuseButton,KeyR:trigger})[e.code].click();
+    return;
+  }
   if(e.code==='KeyB'&&gameState==='playing'){
     e.preventDefault();
     if(!e.repeat)plantBomb();

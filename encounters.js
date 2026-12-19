@@ -12,7 +12,7 @@ const guardians=[
 let warning=null,nextAttack=0,invulnerableUntil=0;
 const falls=[],impacts=[];
 function resetAttacks(){
-  warning=null;nextAttack=frame+150;invulnerableUntil=0;
+  form=0;warning=null;nextAttack=frame+150;invulnerableUntil=0;
   falls.length=impacts.length=0;
 }
 function enemyDefeated(e){
@@ -48,8 +48,8 @@ function bossTargets(){
 function prepareAttack(){
   if(bossActive){
     const [,name,color]=guardians[sceneIdx];
-    const cells=bossTargets();
-    if(cells.length)return {owner:boss,cells,name,color,delay:84};
+    const cells=specialCells();
+    if(cells.length)return {owner:boss,cells,name:form?specials[sceneIdx][form-1]:name,color,delay:84-form*9};
   }
   for(const owner of enemies()){
     if(owner===boss)continue;
@@ -77,7 +77,7 @@ function tickAttacks(){
     }
     if(frame<due)return;
     warning=null;
-    nextAttack=frame+(owner===boss?150:112);
+    nextAttack=frame+(owner===boss?150-form*25:112);
     if(dash)Object.assign(owner,cells[cells.length-1]);
     for(const p of cells)impacts.push({...p,color,start:frame});
     playNotes(155,98);
@@ -93,11 +93,15 @@ function tickAttacks(){
 }
 function drawGuardian(x,y,size,alpha=1){
   if(!bossAtlas.naturalWidth)return;
-  const s=bossAtlas.naturalWidth/3;
+  const changed=form&&forms.naturalWidth;
+  const art=changed?forms:bossAtlas;
+  const s=art.naturalWidth/3;
+  const row=Math.floor(sceneIdx/3)+(changed&&form===2?2:0);
+  size*=1+form*.06;
   ctx.save();
   ctx.globalAlpha=alpha;
   ctx.shadowColor=guardians[sceneIdx][2];ctx.shadowBlur=8;
-  ctx.drawImage(bossAtlas,(sceneIdx%3)*s,Math.floor(sceneIdx/3)*s,s,s,x-size/2,y-size/2,size,size);
+  ctx.drawImage(art,(sceneIdx%3)*s,row*s,s,s,x-size/2,y-size/2,size,size);
   ctx.restore();
 }
 function drawEncounters(){
@@ -146,4 +150,94 @@ function drawWarnings(){
     }
   }
   ctx.restore();
+}
+
+const forms=new Image();
+forms.src='forms.png';
+let form=0;
+const specials=[
+  ['Cipós','Selva viva'],['Prismas','Supernova'],['Maré','Redemoinho'],
+  ['Brasas','Erupção'],['Nevasca','Permafrost'],['Sombras','Lua de sangue']
+];
+function transformBoss(){
+  const stage=bossHP*3<=bossMaxHP?2:bossHP*3<=bossMaxHP*2?1:0;
+  if(!bossHP||stage<=form)return;
+  form=stage;
+  warning=null;nextAttack=frame+42;
+  bossSpeed=Math.max(26,bossSpeed-5);
+  burst('magic',boss.x,boss.y);
+  playNotes(165,247,330,494);
+  showIG(guardians[sceneIdx][0]+' · Forma '+(form+1));
+}
+function specialCells(){
+  const cells=bossTargets();
+  if(!form)return cells;
+  const add=p=>{if(!cells.some(c=>sameCell(c,p)))cells.push(p);};
+  add({...player});
+  // Cada forma amplia o golpe sem mudar as casas após o aviso.
+  const line=(origin,dirs,length)=>dirs.forEach(d=>corridor(origin,d,length).forEach(add));
+  const mark=p=>{if(p)add({x:p.x,y:p.y});};
+  switch(sceneIdx){
+    case 0: // Raízes também brotam nas chaves restantes.
+      keys.filter(k=>!k.collected).forEach(k=>{
+        mark(k);if(form===2)cross(k,1).forEach(add);
+      });
+      if(form===2)cross(boss,3).forEach(add);
+      break;
+    case 1: // Fragmentos se projetam a partir da posição do jogador.
+      line(player,form===1?[N,S]:[E,W,N,S],form);
+      break;
+    case 2: // A maré alcança os dois lados de cada portal.
+      for(const p of portals){mark({x:p.ax,y:p.ay});mark({x:p.bx,y:p.by});}
+      if(form===2)line(player,[N,S],2);
+      break;
+    case 3: // Erupções nas armadilhas e nos corredores do dragão.
+      traps.filter(t=>!t.hit).forEach(mark);
+      cross(boss,form*2).forEach(add);
+      break;
+    case 4: // O gelo cerca o jogador e deixa a primeira casa livre.
+      cross(player,form+2).filter(p=>Math.abs(p.x-player.x)+Math.abs(p.y-player.y)>1).forEach(add);
+      if(form===2)cross(boss,4).forEach(add);
+      break;
+    case 5: // Sombras perseguem o rastro do herói.
+      trail.slice(-form*3).forEach(mark);
+      if(form===2)line(player,[E,W],2);
+      break;
+  }
+  return cells;
+}
+// Busca a saída mais próxima da explosão. Fora da zona de risco,
+// tenta interceptar o jogador sem pisar nas casas marcadas.
+function moveEnemy(enemy){
+  if(freezeActive)return;
+  const hazards=blastPreview();
+  const start=idx(enemy.x,enemy.y),escaping=hazards.has(start);
+  const dumb=passivePowers.has('dumbMonster')&&enemy===monster;
+  let target=player;
+  if(!escaping&&!dumb&&enemy!==crab&&facing&&canWalk(player.x,player.y,facing)
+    &&Math.abs(enemy.x-player.x)+Math.abs(enemy.y-player.y)>3){
+    target={x:player.x+DX[facing],y:player.y+DY[facing]};
+  }
+  const queue=[{x:enemy.x,y:enemy.y,first:null,dist:0}],seen=new Set([start]);
+  let move=null;
+  for(const p of queue){
+    if(escaping?!hazards.has(idx(p.x,p.y)):sameCell(p,target)){
+      move=p.first;dangerDist=p.dist;break;
+    }
+    for(const d of [N,S,E,W]){
+      if(!canWalk(p.x,p.y,d))continue;
+      const x=p.x+DX[d],y=p.y+DY[d],tile=idx(x,y);
+      if(seen.has(tile)||(!escaping&&hazards.has(tile)))continue;
+      seen.add(tile);queue.push({x,y,first:p.first||{x,y},dist:p.dist+1});
+    }
+  }
+  if(!escaping&&(!move||Math.random()<(dumb?.7:enemy===bat?.25:.08))){
+    const options=queue.filter(p=>p.dist===1);
+    if(options.length)move=options[Math.floor(Math.random()*options.length)].first;
+    if(!move&&enemy===boss&&!hazards.size){
+      const dest=placeRandom([player]);
+      if(Math.abs(dest.x-player.x)+Math.abs(dest.y-player.y)>=3)move=dest;
+    }
+  }
+  if(move)Object.assign(enemy,move);
 }

@@ -133,7 +133,7 @@ def test_combat():
           for(const h of heroes){
             activeSkin=h.id;initLevel();
             obstacles.clear();traps=[];portals=[];secrets=[];grid.fill(0);
-            if(h.id==='brasa'){grid[0]=E;traps=[{x:1,y:0,hit:false}];}
+            if(h.id==='brasa'){grid[0]=E;grid[1]=W;traps=[{x:1,y:0,hit:false}];}
             castHero();
             if(wallSkill)tryMove(E);
             if(readyAt-frame!==60*(h.slot<2?6:9))throw Error(h.name);
@@ -237,6 +237,34 @@ def test_combat():
             activeSkin=skin.id;syncHero();
             if(!document.querySelector('#home-face .portrait'))throw Error('Retrato ausente');
           }
+        }""")
+        page.evaluate("""async ()=>{
+          await forms.decode();
+          for(level=10;level<=60;level+=10){
+            initLevel();
+            for(const stage of [1,2]){
+              bossHP=bossMaxHP*(3-stage)/3+1;
+              damageBoss();
+              const attack=prepareAttack();
+              if(form!==stage||attack.name!==specials[sceneIdx][stage-1]||
+                 !attack.cells.some(p=>sameCell(p,player)))throw Error('Forma '+level);
+              draw();
+            }
+          }
+          level=1;activeSkin='fairy';initLevel();grid.fill(0);obstacles.clear();traps=[];
+          grid[0]=E;grid[1]=S|W;grid[1+COLS]=N|S;grid[1+COLS*2]=N;
+          monster={x:1,y:0};remote=true;element=0;plantBomb();advance(150);
+          if(!bombs.length||blastPreview().has(1+COLS))throw Error('Controle remoto');
+          moveEnemy(monster);
+          if(monster.y!==1)throw Error('Esquiva');
+          trigger.click();advance(20);
+          if(bombs.length||monster.x<0)throw Error('Fogo virou a esquina');
+          element=2;plantBomb();
+          if(!blastPreview().has(1+COLS*2))throw Error('Prévia elétrica');
+          trigger.click();advance(20);
+          if(monster.x>=0)throw Error('Raio não atingiu');
+          element=1;monster={x:1,y:0};plantBomb();trigger.click();advance(6);
+          if(!freezeActive||freezeTimer!==180||monster.x<0)throw Error('Gelo');
         }""")
         browser.close()
         server.shutdown()

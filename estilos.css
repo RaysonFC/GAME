@@ -848,3 +848,15 @@ body .ov-title{letter-spacing:0;text-shadow:0 3px #a34c20,0 6px #391929,3px 6px 
 }
 .home-sky{background-position:var(--column) var(--row)}
 @media(orientation:landscape) and (max-height:650px){.home-sky{background-size:300% auto;background-position:var(--column) var(--crop)}}
+#arsenal{position:fixed;z-index:23;bottom:155px;right:8px;display:flex;gap:4px}
+#arsenal button{background:#241731;border:2px solid #e6b669;color:#fff0ce;height:40px;padding:0 6px;font-size:13px;min-width:53px;cursor:pointer;touch-action:manipulation}
+#arsenal #element{color:var(--element,#ff955d);border-color:currentColor}
+#arsenal #trigger:enabled{background:#93352b}
+#arsenal #trigger:disabled{opacity:.55}
+#arsenal #fuse[aria-pressed=true]{color:#82ffe3;border-color:currentColor}
+@media(orientation:landscape){
+  #arsenal{bottom:12px;right:7px;flex-wrap:wrap;width:142px;justify-content:center}
+  #arsenal button{flex:1}
+  #arsenal #trigger{flex-basis:100%}
+  #minimap{display:none}
+}
