@@ -660,12 +660,12 @@ function initLevel(){
     grid[idx(x+DX[d],y+DY[d])]|=OPP[d];
   }
   player={x:0,y:0};exit={x:COLS-1,y:ROWS-1};
-  keysCollected=0;totalKeys=Math.min(1+level,3);keys=[];
+  keysCollected=0;totalKeys=secretRun?5:Math.min(1+level,3);keys=[];
   _dailyCoins=0;_dailyNoHit=true;_dailySecrets=0;_dailySpeedOk=false;
 
   const taken=[{...player},{...exit}];
   const quads=[{minX:0,maxX:Math.floor(COLS/2),minY:0,maxY:Math.floor(ROWS/2)},{minX:Math.floor(COLS/2),maxX:COLS,minY:0,maxY:Math.floor(ROWS/2)},{minX:0,maxX:Math.floor(COLS/2),minY:Math.floor(ROWS/2),maxY:ROWS}];
-  for(let i=0;i<totalKeys;i++){const q=quads[i];let k,t=0;do{k={x:q.minX+Math.floor(Math.random()*(q.maxX-q.minX)),y:q.minY+Math.floor(Math.random()*(q.maxY-q.minY))};t++;}while(t<40&&taken.some(e=>e.x===k.x&&e.y===k.y));keys.push({x:k.x,y:k.y,collected:false});taken.push({...k});}
+  for(let i=0;i<totalKeys;i++){const q=quads[i%quads.length];let k,t=0;do{k={x:q.minX+Math.floor(Math.random()*(q.maxX-q.minX)),y:q.minY+Math.floor(Math.random()*(q.maxY-q.minY))};t++;}while(t<40&&taken.some(e=>e.x===k.x&&e.y===k.y));keys.push({x:k.x,y:k.y,collected:false});taken.push({...k});}
 
   applyScene(level);
   secrets=[];
@@ -720,7 +720,7 @@ function initLevel(){
 
   document.getElementById('stars-hud').textContent='\ue000\ue000\ue000';
   document.getElementById('score-val').textContent=score;
-  document.getElementById('lvl-val').textContent=level;
+  document.getElementById('lvl-val').textContent=secretRun?'S'+(sceneIdx+1):level;
   updateXPBar();
 
   startRecording();achLevelStart=frame;achMaxDanger=false;
@@ -1003,6 +1003,15 @@ function checkExit(){
   if(gameState!=='playing')return;
   if(player.x===exit.x&&player.y===exit.y&&keysCollected>=totalKeys){
     if(bossActive){showIG('Derrote '+guardians[sceneIdx][0]+' para sair!');return;}
+    if(secretRun){
+      const prize=campaign.caches[sceneIdx]===2?0:25;
+      campaign.caches[sceneIdx]=2;
+      changeCoins(prize);
+      stopControls();gameState='win';
+      saveReplay();saveGame();playNotes(523,659,784,1047);spawnConfetti();
+      showOverlay(secretNames[sceneIdx],prize?'Fase secreta concluída! +25 moedas':'Fase secreta concluída!','Ver mapa');
+      return;
+    }
     const elapsed=(frame-achLevelStart)/60;
     const starCount=elapsed<30?3:elapsed<60?2:1;
     if(elapsed<30) _dailySpeedOk=true;
@@ -1059,7 +1068,7 @@ function showDialog(lvl){
   const detail=bossActive
     ? guardians[sceneIdx][0]+' — desvie de '+guardians[sceneIdx][1]+'!'
     : resident.name+' — '+resident.hint;
-  const txt='Fase '+lvl+' · '+worlds[sceneIdx]+'\n'+detail;
+  const txt=secretRun?secretNames[sceneIdx]+' · Fase secreta\nColete as 5 chaves e alcance a saída.':'Fase '+lvl+' · '+worlds[sceneIdx]+'\n'+detail;
   document.getElementById('dialog-text').textContent=txt;
   document.getElementById('dialog-box').classList.add('show');
   clearTimeout(dialogTimer);dialogTimer=setTimeout(closeDialog,5500);
@@ -1072,7 +1081,7 @@ document.getElementById('dialog-close-btn').addEventListener('click',closeDialog
 // ═══════════════════════════════════════════════════════════
 function pauseGame(){if(gameState!=='playing')return;stopControls();gameState='paused';syncMusic();document.getElementById('pause-overlay').classList.add('show');}
 function resumeGame(){if(gameState!=='paused')return;gameState='playing';document.getElementById('pause-overlay').classList.remove('show');}
-function quitToMenu(){document.getElementById('pause-overlay').classList.remove('show');saveGame();gameState='intro';showOverlay('Labirinto<br>Mágico!','Colete as chaves e encontre a saída.\nCada cenário tem seu próprio adversário.','\ue02c Jogar!');}
+function quitToMenu(){secretRun=false;document.getElementById('pause-overlay').classList.remove('show');saveGame();gameState='intro';showOverlay('Labirinto<br>Mágico!','Colete as chaves e encontre a saída.\nCada cenário tem seu próprio adversário.','\ue02c Jogar!');}
 document.getElementById('btn-resume').addEventListener('click',resumeGame);
 document.getElementById('btn-quit').addEventListener('click',quitToMenu);
 
@@ -1307,17 +1316,11 @@ document.addEventListener('visibilitychange',()=>{
   }
 });
 document.getElementById('ov-btn').addEventListener('click',()=>{
-  if(gameState==='win'&&level===lastStage){openMap();return;}
+  if(gameState==='win'){openMap(!secretRun&&level<lastStage);return;}
   if(gameState==='intro')level=campaign.unlocked;
   document.getElementById('game-overlay').classList.remove('show');
-  if(gameState==='win'){
-    level++;
-    gameState='picking';
-    showPowerPick(initLevel);
-  }else{
-    if(gameState==='dead')lives=3+getShopEffect('startLives');
-    initLevel();
-  }
+  if(gameState==='dead')lives=3+getShopEffect('startLives');
+  initLevel();
 });
 
 // ═══════════════════════════════════════════════════════════

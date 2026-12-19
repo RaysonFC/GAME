@@ -744,3 +744,26 @@ body .ov-title{letter-spacing:0;text-shadow:0 3px #a34c20,0 6px #391929,3px 6px 
 #purchase p{margin:10px auto}
 #purchase button{padding:10px;font-size:15px;cursor:pointer}
 #purchase::backdrop{background:#08031ce8}
+
+/* Mapa vivo */
+#trail-map svg polyline:nth-child(3){filter:drop-shadow(0 0 1px #ffb82f);stroke:#ffe478}
+#traveller,.map-guardian{position:absolute;pointer-events:none;filter:drop-shadow(0 3px 2px #100620)}
+#traveller{width:44px;height:44px;transform:translate(-50%,-140%);z-index:2}
+#traveller .portrait{width:100%;animation:breathe 1.6s ease-in-out infinite;transform-origin:bottom}
+#traveller.walking .portrait:not(.extra){background-image:url(steps.png);background-size:400% 600%;animation:mapSteps .26s steps(1) infinite}
+#traveller.walking .extra{animation:hop .2s ease-in-out infinite alternate}
+.map-guardian{width:clamp(58px,16vw,78px);aspect-ratio:1;left:9%;top:5%;background:url(bosses.png) 0 0/300% 200%;animation:guard 2s infinite ease-in-out;transform-origin:bottom}
+#guardian-art{animation:breathe 1.8s infinite ease-in-out}
+#adventure #cache{position:absolute;top:54%;left:83%;transform:translate(-50%,-50%);background:none;box-shadow:none;border:0;width:50px;height:50px}
+#cache.hidden-cache span{display:block;width:32px;height:24px;margin:auto;background:linear-gradient(#ffda68 12%,#ba5521 12% 42%,#472134 42% 56%,#954320 56% 85%,#e49a39 85%);border:3px solid #31182a;box-shadow:inset 4px 0 #edac49,inset -4px 0 #edac49;opacity:.7}
+#cache.hidden-cache span:after{content:'';position:absolute;inset:20px 21px;background:#ffdf5e;box-shadow:0 0 0 2px #542238}
+#cache.hidden-cache:before{content:'\e02a';position:absolute;top:-4px;left:6px;color:#fffecd;text-shadow:0 0 8px #ffe640;animation:glint 1.4s infinite}
+#cache .pixel-icon{width:48px;height:48px;animation:spin-gate 5s linear infinite;filter:drop-shadow(0 0 6px #00edff)}
+#cache b{position:absolute;right:0;bottom:0;color:#80ffce;text-shadow:1px 2px #170f32}
+@keyframes mapSteps{0%,100%{background-position:66.667% var(--row);transform:translateY(-3px)}50%{background-position:100% var(--row);transform:none}}
+@keyframes guard{50%{transform:translateY(-5px) scale(1.08);filter:drop-shadow(0 4px 5px #ffa23d)}}
+@keyframes breathe{50%{transform:scaleY(.94)}}
+@keyframes hop{to{transform:translateY(-6px) rotate(6deg)}}
+@keyframes glint{50%{opacity:.35;transform:scale(.6)}}
+@keyframes spin-gate{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#adventure * ,#adventure *::before{animation:none!important}}

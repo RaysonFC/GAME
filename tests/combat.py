@@ -205,6 +205,27 @@ def test_combat():
             saveReplay();drawReplayFrame(0);
           }
         }""")
+        page.evaluate("""()=>{
+          restoreCampaign({level:60});gameState='intro';openMap();
+          const initial=permanentCoins;
+          for(let i=0;i<6;i++){
+            renderWorld(i);
+            document.getElementById('cache').click();
+            for(let attempt=0;attempt<2;attempt++){
+              startStage(10*i+4,true);
+              if(!secretRun||keys.length!==5||sceneIdx!==i)throw Error('Fase secreta');
+              keysCollected=5;player={...exit};checkExit();
+              if(gameState!=='win'||campaign.caches[i]!==2)throw Error('Vitória secreta');
+              openMap();
+            }
+          }
+          loadGame();
+          if(permanentCoins!==initial+210||Object.keys(campaign.stars).length||
+             Object.values(campaign.caches).filter(v=>v===2).length!==6)
+            throw Error('Recompensas ou progresso');
+          startStage(1);
+          if(secretRun||totalKeys!==2)throw Error('Retorno à campanha');
+        }""")
         browser.close()
         server.shutdown()
 
