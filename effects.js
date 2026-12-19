@@ -97,7 +97,7 @@ function burst(kind,x,y){
 }
 function drawBursts(){
   for(let i=bursts.length-1;i>=0;i--){
-    const {kind,x,y,start}=bursts[i],bomb=kind==='bomb';
+    const {kind,x,y,start}=bursts[i],bomb=kind==='bomb'||kind==='fire';
     const p=(frame-start)/(bomb?40:27);
     if(p>=1){bursts.splice(i,1);continue;}
     ctx.save();

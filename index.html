@@ -96,7 +96,7 @@
 <!-- SKIN PICK OVERLAY -->
 <div id="skin-overlay" class="full-overlay">
   <div id="skin-box">
-    <div id="skin-header"><h2>&#127804; Skins</h2><button id="skin-close">&#10005;</button></div>
+    <div id="skin-header"><h2>Personagens</h2><button id="skin-close">&#10005;</button></div>
     <div id="skin-body"></div>
   </div>
 </div>
@@ -109,6 +109,7 @@
 </div>
 
 <!-- CONTROLS -->
+<button id="hero-ability" hidden></button>
 <div id="ctrl-zone" class="joystick-mode">
   <div id="joystick-wrap"><div id="joystick-base"></div><div id="joystick-knob"></div></div>
   <div id="dpad">
@@ -127,6 +128,7 @@
     <button data-mode="joystick">🕹️ Joystick</button>
     <button data-mode="dpad">✚ Setas</button>
   </div>
+  <button id="choose-hero"></button>
   <button class="ov-btn" id="ov-btn">&#9654; Jogar!</button>
 </div>
 <div class="full-overlay" id="config-overlay">
@@ -239,6 +241,7 @@
 
 <script src="effects.js"></script>
 <script src="scenery.js"></script>
+<script src="heroes.js"></script>
 <script src="script.js"></script>
 </body>
 </html>
