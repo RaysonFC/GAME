@@ -504,3 +504,11 @@ html,body{width:100%;height:100%;overflow:hidden;background:#060a14;font-family:
   .pp-card-icon{grid-row:span 2;}
   .pp-card-desc{grid-column:2/4;grid-row:2;color:#d2c5e6;}
 }
+@media(max-width:600px){
+  #hud-bar{padding:0 6px;gap:5px;}
+  #hud-stats{display:grid;grid-template-columns:repeat(4,max-content);gap:2px 4px;justify-content:safe space-evenly;}
+  #stag{display:none;}
+  .hbadge,.hstat{font-size:11px;padding:2px 4px;justify-content:center;}
+  #stars-hud{font-size:10px;letter-spacing:0;}
+  #stamina-bg,#danger-bar-wrap{width:26px;}
+}

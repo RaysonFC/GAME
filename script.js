@@ -861,6 +861,7 @@ function tryMove(dir){
   const sec=secrets.find(s=>s.ax===player.x&&s.ay===player.y&&s.dir===dir);
   const sec2=secrets.find(s=>s.bx===player.x&&s.by===player.y&&s.dir===OPP[dir]);
   if(!sec&&!sec2&&!canMove(player.x,player.y,dir))return;
+  closeDialog();
   trail.push({x:player.x,y:player.y,t:50});
   stamina=Math.max(0,stamina-1);
   player.x+=DX[dir];
