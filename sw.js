@@ -1,7 +1,7 @@
 // ═══════════════════════════════════════
 // SERVICE WORKER — Labirinto Mágico PWA
 // ═══════════════════════════════════════
-const CACHE = 'labirinto-v22';
+const CACHE = 'labirinto-v23';
 const ASSETS = [
   './',
   './index.html',

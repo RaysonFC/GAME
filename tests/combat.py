@@ -120,6 +120,7 @@ def test_combat():
           }
         }""")
         page.evaluate("""()=>{
+          unlockedSkins=heroes.map(h=>h.id);
           permanentCoins=205*heroes.length;
           renderShop();
           for(const hero of heroes){
@@ -167,28 +168,27 @@ def test_combat():
         }""")
         page.evaluate("""async ()=>{
           await extras.decode();
-          missions={};unlockedSkins=['fairy'];activeSkin='fairy';level=1;initLevel();
-          renderSkins();
-          if(document.querySelectorAll('.bonus:disabled').length!==8)throw Error('Bloqueio inicial');
-          for(let n of [1,1,2,3,4,5]){
-            level=n;initLevel();keysCollected=totalKeys;player={...exit};checkExit();
-            if(n===1&&(missionCount(skinFor('star'))!==1||missionCount(skinFor('ninja'))!==1))
-              throw Error('Fase duplicada');
-          }
-          level=10;initLevel();bossHP=3;damageBoss(true);
-          level=1;initLevel();player={x:0,y:0};traps=[];inLevelItems=[];
-          keys=Array.from({length:12},()=>({x:0,y:0}));
-          coins=Array.from({length:40},()=>({x:0,y:0}));
-          portals=[{ax:0,ay:0,bx:1,by:0}];
-          for(let i=0;i<8;i++)afterMove();
-          for(let i=0;i<5;i++)flashSecret();
-          for(let i=0;i<9;i++){
-            obstacles.set(0,{x:0,y:0,stone:true});
-            blastCell(0,0,{hitBoss:false});
-          }
-          saveGame();missions={};unlockedSkins=[];loadGame();
-          if(missions.robot!==9||unlockedSkins.includes('robot'))throw Error('Progresso parcial');
-          obstacles.set(0,{x:0,y:0,stone:true});blastCell(0,0,{hitBoss:false});
+          saveGame();
+          const old=JSON.parse(localStorage.getItem(SAVE_KEY));
+          delete old.purchasedHeroes;
+          old.activeSkin='tico';old.unlockedSkins=SKINS.map(s=>s.id);
+          old.permanentCoins=10;
+          localStorage.setItem(SAVE_KEY,JSON.stringify(old));
+          loadGame();renderSkins();
+          if(activeSkin!=='fairy'||unlockedSkins.length!==1||permanentCoins!==10||
+            document.querySelectorAll('.for-sale').length!==13||skillRank(heroes[1])!==3)
+            throw Error('Migração');
+          if(buyHero(heroes[2]))throw Error('Sem saldo');
+          document.querySelector('.for-sale[data-id=tico]').click();
+          document.querySelector('#cancel-buy').click();
+          if(permanentCoins!==10)throw Error('Cancelamento');
+          document.querySelector('.for-sale[data-id=tico]').click();
+          document.querySelector('#confirm-buy').click();
+          if(!loadGame()||permanentCoins||!unlockedSkins.includes('tico'))throw Error('Compra');
+          changeCoins(900);
+          if(buyHero(heroes[1]))throw Error('Compra duplicada');
+          for(const s of SKINS.slice(2))if(!buyHero(s))throw Error(s.name);
+          if(permanentCoins!==0||document.getElementById('coins-val').textContent!=='0')throw Error('Saldo');
           renderSkins();
           const cards=document.querySelectorAll('.skin-card:not(:disabled) .extra');
           if(cards.length!==8)throw Error('Desbloqueio');

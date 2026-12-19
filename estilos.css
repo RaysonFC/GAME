@@ -731,12 +731,16 @@ body .ov-title{letter-spacing:0;text-shadow:0 3px #a34c20,0 6px #391929,3px 6px 
 #hero-tabs{display:flex;margin:10px 14px 0;gap:6px}
 #hero-tabs button{flex:1;padding:9px 0;font-size:15px;border:1px solid #704b95;background:#20122f;color:#dabeff;cursor:pointer}
 #hero-tabs [aria-pressed=true]{background:#513062;color:#ffe696;border-color:#edbc74}
-#skin-body:not(.missions) .bonus.locked,#skin-body.missions .skin-card:not(.bonus){display:none}
-#skin-body.missions{grid-template-columns:repeat(2,minmax(0,1fr))}
-#skin-body .bonus{opacity:1;padding:10px 8px}
-.bonus .portrait{width:78px}
-.bonus .skin-req{font-size:13px;line-height:1.3}
-.mission-bar{width:88%;height:7px;background:#432c58}
-.mission-bar i{display:block;height:100%;background:#73edbb}
-.mission-count{font-size:13px;color:#93f8c7}
-#hero-tabs:has(#mission-tab[aria-pressed=true]) + #train-hero{display:none}
+#skin-body:not(.market) .for-sale,#skin-body:not(.market) .all-owned,#skin-body.market .owned,#hero-tabs:has(#market-tab[aria-pressed=true]) + #train-hero{display:none}
+#skin-body{grid-template-columns:repeat(2,minmax(0,1fr))}
+#skin-body .portrait{width:76px}
+.skin-card strong,#skin-header span{color:#ffda75;font-size:15px}
+#skin-header .pixel-icon{width:18px;height:18px;vertical-align:middle}
+#skin-body .for-sale:disabled{cursor:default}
+#skin-body .for-sale:disabled .skin-badge{color:#e3c9ea}
+#skin-body .for-sale:enabled .skin-badge,#confirm-buy{color:#14222a;background:#8af4bb}
+#purchase{margin:auto;background:#221634;color:#ffe9b6;padding:20px;text-align:center;border:2px solid #ffc660}
+#purchase .portrait{margin:auto}
+#purchase p{margin:10px auto}
+#purchase button{padding:10px;font-size:15px;cursor:pointer}
+#purchase::backdrop{background:#08031ce8}

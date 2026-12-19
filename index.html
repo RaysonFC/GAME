@@ -96,8 +96,8 @@
 <!-- SKIN PICK OVERLAY -->
 <div id="skin-overlay" class="full-overlay">
   <div id="skin-box">
-    <div id="skin-header"><h2>Personagens</h2><button id="skin-close">✕</button></div>
-    <div id="hero-tabs"><button id="hero-tab" aria-pressed="true">Heróis</button><button id="mission-tab" aria-pressed="false">Missões</button></div>
+    <div id="skin-header"><h2>Personagens</h2><span><i class="pixel-icon art-0"></i> <b id="hero-balance"></b></span><button id="skin-close">✕</button></div>
+    <div id="hero-tabs"><button id="hero-tab" aria-pressed="true">Meus heróis</button><button id="market-tab" aria-pressed="false">Comprar</button></div>
     <button id="train-hero"></button>
     <div id="skin-body"></div>
   </div>
@@ -263,6 +263,11 @@
   <p id="map-info"></p>
 </dialog>
 <script src="campaign.js"></script>
+<dialog id="purchase" aria-label="Compra de personagem">
+  <div id="purchase-info"></div>
+  <button id="cancel-buy" autofocus>Cancelar</button>
+  <button id="confirm-buy">Comprar</button>
+</dialog>
 <dialog id="training" aria-label="Evolução do herói"><button id="training-close" aria-label="Fechar">✕</button><div id="training-body"></div></dialog>
 <script src="progression.js"></script>
 <script src="script.js"></script>

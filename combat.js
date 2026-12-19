@@ -81,7 +81,6 @@ function blastCell(x,y,source){
   const block=obstacles.get(tile);
   if(block){
     obstacles.delete(tile);
-    if(block.stone)advanceMission('robot');
     if(block.loot)inLevelItems.push({x,y,powId:block.loot,collected:false});
     burst(block.stone?'rock':'wood',x,y);
     return false;
