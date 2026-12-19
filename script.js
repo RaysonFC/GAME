@@ -1287,8 +1287,10 @@ function holdDirection(dir){
 }
 function stepHeldDirection(){
   if(gameState!=='playing')return;
-  nextMoveFrame=frame+stepFrames();
+  const {x,y}=player;
   tryMove(heldDirection);
+  // Reage rapidamente quando a explosão acaba de liberar o caminho.
+  nextMoveFrame=frame+(x===player.x&&y===player.y?3:stepFrames());
 }
 function stopControls(){
   pressedKeys.clear();
@@ -1301,24 +1303,33 @@ function steer(e){
   const x=e.clientX-box.left-box.width/2,y=e.clientY-box.top-box.height/2;
   const distance=Math.hypot(x,y),scale=Math.min(1,40/(distance||1));
   knob.style.transform='translate(-50%,-50%) translate('+x*scale+'px,'+y*scale+'px)';
-  holdDirection(distance<13?null:Math.abs(x)>Math.abs(y)?(x>0?E:W):(y>0?S:N));
+  holdDirection(distance<8?null:Math.abs(x)>Math.abs(y)?(x>0?E:W):(y>0?S:N));
 }
 function bindControl(el,move){
   el.onpointerdown=e=>{
     if(activePointer!==null||gameState!=='playing'||e.button!==0)return;
+    e.preventDefault();
     activePointer=e.pointerId;
     el.setPointerCapture(activePointer);
     move(e);
+  };
+  el.onpointermove=e=>{
+    if(e.pointerId===activePointer)move(e);
   };
   el.onlostpointercapture=el.onpointercancel=el.onpointerup=e=>{
     if(e.pointerId===activePointer)stopControls();
   };
 }
 bindControl(stick,steer);
-stick.onpointermove=e=>{if(e.pointerId===activePointer)steer(e);};
+const dpad=document.getElementById('dpad');
+bindControl(dpad,e=>{
+  const box=dpad.getBoundingClientRect();
+  const x=e.clientX-box.left-box.width/2,y=e.clientY-box.top-box.height/2;
+  if(Math.max(Math.abs(x),Math.abs(y))<box.width/6)return holdDirection(null);
+  holdDirection(Math.abs(x)>Math.abs(y)?(x>0?E:W):(y>0?S:N));
+});
 for(const [name,dir] of Object.entries({up:N,down:S,left:W,right:E})){
   const key=document.getElementById('dpad-'+name);
-  bindControl(key,()=>holdDirection(dir));
   key.onclick=e=>{if(e.detail===0)tryMove(dir);};
 }
 window.addEventListener('blur',stopControls);

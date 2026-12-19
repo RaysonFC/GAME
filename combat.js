@@ -47,25 +47,25 @@ let element=0,remote=false;
 const elementButton=document.getElementById('element');
 const fuseButton=document.getElementById('fuse');
 const trigger=document.getElementById('trigger');
-elementButton.onclick=()=>{
+bindAction(elementButton,()=>{
   if(gameState!=='playing')return;
   element=(element+1)%elements.length;
   elementButton.style.setProperty('--element',elements[element].color);
   elementButton.textContent=elements[element].name;
   showIG(elements[element].hint);
-};
-fuseButton.onclick=()=>{
+});
+bindAction(fuseButton,()=>{
   if(gameState!=='playing')return;
   remote=!remote;
   fuseButton.textContent=remote?'Remota':'1,5 s';
   fuseButton.setAttribute('aria-pressed',remote);
   showIG(remote?'Plante e toque em Detonar':'Próxima bomba · 1,5 s');
-};
-trigger.onclick=()=>{
+});
+bindAction(trigger,()=>{
   if(gameState!=='playing')return;
   for(const b of bombs)b.due=frame;
   playNotes(330,220);
-};
+});
 
 // A mesma regra de propagação é usada na previsão e em cada onda real.
 function waveBranches(x,y,dir,left,source){
@@ -128,7 +128,7 @@ function plantBomb(){
   syncBombButton();
   playNotes(330,440);
 }
-attackButton.addEventListener('click',plantBomb);
+bindAction(attackButton,plantBomb);
 function spreadBlast(x,y,range=blastRange,type=0){
   soundEffect('bomb');
   if(type===1)playNotes(1047,1568);

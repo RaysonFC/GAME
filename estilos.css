@@ -890,3 +890,4 @@ body[data-challenge] .hbadge:has(#lvl-val){display:none}
 #modes h2{margin-bottom:16px}
 @media(orientation:landscape) and (max-height:650px){#how-to-play{grid-area:4/2;padding:6px}}
 @media(max-height:640px){#modes button:not(#close-modes){padding:7px;font-size:13px;margin-top:6px}}
+#attack-btn,#arsenal button,#hero-ability,#dpad{touch-action:none;user-select:none;-webkit-touch-callout:none}

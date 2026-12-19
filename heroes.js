@@ -181,7 +181,7 @@ function sprite(c,h,x,y,size){
 const walkAtlas=new Image();
 walkAtlas.src='steps.png';
 let stride=null,lead=1,facing=null;
-function stepFrames(){return (speedTimer>0?7:12)-talentRank(0)-Number(equipped(0));}
+function stepFrames(){return (speedTimer>0?6:10)-talentRank(0)-Number(equipped(0));}
 function beginStride(dir){
   facing=dir;lead=-lead;
   stride={x:player.x,y:player.y,dir,start:frame,duration:stepFrames()};
@@ -267,4 +267,16 @@ function drawHero(x,y,phase){
   }
   ctx.restore();
 }
-ability.addEventListener('click',castHero);
+// O segundo dedo pode não gerar click enquanto o primeiro segura a direção.
+// Preserva click sem ponteiro para teclado, acessibilidade e atalhos.
+function bindAction(button,action){
+  button.addEventListener('pointerdown',event=>{
+    if(event.button!==0||button.disabled||gameState!=='playing')return;
+    event.preventDefault();
+    action();
+  });
+  button.addEventListener('click',event=>{
+    if(event.detail===0&&!event.pointerType)action();
+  });
+}
+bindAction(ability,castHero);

@@ -150,7 +150,7 @@ def test_combat():
           const choose=s=>document.querySelector(s).click();
           choose('[data-branch="2"]');choose('[data-branch="2"]');
           choose('[data-branch="0"]');choose('[data-gear="2"]');
-          if(available(profile())||stepFrames()!==11)throw Error('Talentos');
+          if(available(profile())||stepFrames()!==9)throw Error('Talentos');
           activeSkin='tico';
           if(profile().xp||talentRank(2)||equipped(2))throw Error('Dados compartilhados');
           if(!loadGame()||!equipped(2)||talentRank(2)!==2||skillRank(currentHero())!==3)
@@ -163,7 +163,7 @@ def test_combat():
           if(bombs.length||!waves.some(w=>w.left===4))throw Error('Reação em cadeia');
           choose('#refund');choose('[data-branch="1"]');choose('[data-gear="0"]');
           traps=[{...player,hit:false}];portals=[];stamina=100;afterMove();
-          if(stamina!==73||available(profile())!==2||stepFrames()!==11||talentRank(2))
+          if(stamina!==73||available(profile())!==2||stepFrames()!==9||talentRank(2))
             throw Error('Resistência ou redistribuição');
         }""")
         page.evaluate("""async ()=>{
