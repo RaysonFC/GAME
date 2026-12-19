@@ -110,6 +110,9 @@
 </div>
 
 <!-- CONTROLS -->
+<button id="attack-btn" title="Plantar bomba (B)" aria-label="Plantar bomba" aria-keyshortcuts="B">
+  <i class="pixel-icon" aria-hidden="true"></i><span id="attack-label">Bomba</span>
+</button>
 <button id="hero-ability" hidden></button>
 <div id="ctrl-zone" class="joystick-mode">
   <div id="joystick-wrap"><div id="joystick-base"></div><div id="joystick-knob"></div></div>
@@ -191,6 +194,7 @@
     <div class="tut-step" data-step="3"><div class="tut-icon">&#128123;</div><div class="tut-title">Fuja dos Inimigos</div><div class="tut-desc">Fantasmas, caranguejos e chefes te perseguem. Use o Radar para saber a dire&#231;&#227;o deles!</div></div>
     <div class="tut-step" data-step="4"><div class="tut-icon">&#9889;</div><div class="tut-title">XP &amp; Loja</div><div class="tut-desc">Ganhe XP jogando! Acumule moedas &#128184; e compre upgrades na loja &#127873; para ficar mais forte.</div></div>
     <div class="tut-step" data-step="5"><div class="tut-icon">&#11088;</div><div class="tut-title">Desafio Di&#225;rio</div><div class="tut-desc">A cada dia h&#225; um desafio especial com recompensas b&#244;nus. Complete para ganhar moedas extra!</div></div>
+    <div class="tut-step" data-step="6"><div class="tut-icon">💣</div><div class="tut-title">Abra caminho</div><div class="tut-desc">Toque em Bomba ou pressione B. Após 1,5 s, o fogo percorre até 3 casas em linha reta. Quebre caixas para revelar poderes e pedras para passar. Sua bomba só atinge inimigos e obstáculos.</div></div>
     <div class="tut-nav">
       <button class="tut-btn tut-btn-skip" id="tut-skip">Pular</button>
       <div class="tut-dots" id="tut-dots"></div>
@@ -244,6 +248,7 @@
 <script src="objects.js"></script>
 <script src="scenery.js"></script>
 <script src="heroes.js"></script>
+<script src="combat.js"></script>
 <script src="script.js"></script>
 </body>
 </html>

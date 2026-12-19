@@ -365,7 +365,7 @@ const POWERUP_DEFS={
   doubleScore:{id:'doubleScore',icon:'✨',name:'Pontos x2',color:'#fde047',desc:'Pontos dobrados nesta fase',dur:-1,type:'passive',minLevel:5,fogOnly:false,
     applyFn(){passivePowers.add('doubleScore');showIG('✨ Pontos x2!');},removeFn(){passivePowers.delete('doubleScore');}},
   bomb:{id:'bomb',icon:'💥',name:'Bomba',color:'#f97316',desc:'Empurra todos os inimigos',dur:-1,type:'instant',minLevel:4,fogOnly:false,
-    applyFn(){monster={x:COLS-1,y:ROWS-1};if(monster2Active)monster2={x:COLS-1,y:0};if(bossActive)boss={...bossStart};showIG('💥 Boom! Inimigos repelidos!');spawnConfetti();}},
+    applyFn(){if(monster.x>=0)monster={x:COLS-1,y:ROWS-1};if(monster2Active)monster2={x:COLS-1,y:0};if(bossActive)boss={...bossStart};showIG('💥 Boom! Inimigos repelidos!');spawnConfetti();}},
 };
 function pickRandomOffers(lvl){
   const inGame=new Set(['freeze','speed','magnet','torch','radar']);
@@ -407,9 +407,10 @@ function shouldShowFog(){if(passivePowers.has('reveal'))return false;if(torchAct
 function updateCompassHUD(on){let el=document.getElementById('_comphud');if(on&&!el){el=document.createElement('div');el.className='hstat';el.id='_comphud';el.innerHTML='&#129517;<span id="_compv">?</span>';document.getElementById('hud-stats').appendChild(el);}else if(!on&&el)el.remove();}
 function updateRadarHUD(){
   const hud=document.getElementById('radar-hud');if(!hud)return;
-  const active=radarTimer>0; hud.classList.toggle('visible',active); if(!active)return;
-  let tx=monster.x,ty=monster.y;
-  if(monster2Active&&monster2.x>=0){const d1=Math.abs(monster.x-player.x)+Math.abs(monster.y-player.y),d2=Math.abs(monster2.x-player.x)+Math.abs(monster2.y-player.y);if(d2<d1){tx=monster2.x;ty=monster2.y;}}
+  const active=radarTimer>0&&!!nearestEnemy(); hud.classList.toggle('visible',active); if(!active)return;
+  const target=nearestEnemy();
+  if(!target)return;
+  const {x:tx,y:ty}=target;
   const dx=tx-player.x,dy=ty-player.y,dist=Math.abs(dx)+Math.abs(dy);
   const arr=document.getElementById('radar-arrow'),dEl=document.getElementById('radar-dist');
   if(arr)arr.style.transform='rotate('+(Math.atan2(dy,dx)*180/Math.PI+90)+'deg)';
@@ -475,10 +476,10 @@ function updateBossBar(){
   const fill=document.getElementById('boss-bar-fill');
   if(fill) fill.style.width=Math.round(bossHP/bossMaxHP*100)+'%';
 }
-function damageBoss(){
+function damageBoss(blast=false){
   if(!bossActive) return;
-  if(freezeActive) return; // frozen
-  bossHP--; updateBossBar();
+  if(freezeActive&&!blast)return;
+  bossHP=Math.max(0,bossHP-(blast?3:1));updateBossBar();
   const fill=document.getElementById('boss-bar-fill');
   if(fill){fill.classList.add('damage');setTimeout(()=>fill.classList.remove('damage'),220);}
   if(bossHP<=0){
@@ -533,11 +534,11 @@ function canMove(x,y,d){if(x<0||x>=COLS||y<0||y>=ROWS)return false;return !!(gri
 function bfs(sx,sy,tx,ty){
   if(sx===tx&&sy===ty)return null;
   const dist=new Array(COLS*ROWS).fill(-1),prev=new Array(COLS*ROWS).fill(-1),q=[idx(sx,sy)];dist[idx(sx,sy)]=0;
-  while(q.length){const cur=q.shift(),cx=cur%COLS,cy=Math.floor(cur/COLS);for(const d of[N,S,E,W]){if(!(grid[cur]&d))continue;const nx=cx+DX[d],ny=cy+DY[d];if(nx<0||nx>=COLS||ny<0||ny>=ROWS)continue;const ni=idx(nx,ny);if(dist[ni]===-1){dist[ni]=dist[cur]+1;prev[ni]=cur;q.push(ni);}}}
+  while(q.length){const cur=q.shift(),cx=cur%COLS,cy=Math.floor(cur/COLS);for(const d of[N,S,E,W]){if(!canWalk(cx,cy,d))continue;const nx=cx+DX[d],ny=cy+DY[d];if(nx<0||nx>=COLS||ny<0||ny>=ROWS)continue;const ni=idx(nx,ny);if(dist[ni]===-1){dist[ni]=dist[cur]+1;prev[ni]=cur;q.push(ni);}}}
   dangerDist=dist[idx(tx,ty)]>=0?dist[idx(tx,ty)]:999;
   let cur=idx(tx,ty);while(prev[cur]!==idx(sx,sy)&&prev[cur]!==-1)cur=prev[cur];if(prev[cur]===idx(sx,sy))return cur;return null;
 }
-function placeRandom(excl){let x,y,t=0;do{x=Math.floor(Math.random()*COLS);y=Math.floor(Math.random()*ROWS);t++;}while(t<200&&excl.some(e=>e&&e.x===x&&e.y===y));return{x,y};}
+function placeRandom(excl){let x,y,t=0;do{x=Math.floor(Math.random()*COLS);y=Math.floor(Math.random()*ROWS);t++;}while(t<200&&(blocked(x,y)||excl.some(e=>e&&e.x===x&&e.y===y)));return{x,y};}
 
 // ═══════════════════════════════════════════════════════════
 // INIT LEVEL
@@ -562,6 +563,7 @@ function buildInLevelItems(excl){
 }
 
 function initLevel(){
+  obstacles.clear();
   // A orientação pode mudar durante a partida sem alterar as paredes já geradas.
   const size=Math.max(1,Math.floor((canvas.width-20)/COLS));
   ROWS=canvas.height>canvas.width ? Math.min(13,Math.max(9,Math.round((canvas.height-276)/size))) : 9;
@@ -628,6 +630,7 @@ function initLevel(){
 
   // Extra enemies
   initExtraEnemies();
+  initCombat(occupied);
 
   // Extra lives from shop
   const extraLv=getShopEffect('startLives');
@@ -667,8 +670,9 @@ function getOffset(){
 }
 function drawRadarBeam(ppx,ppy){
   if(radarTimer<=0)return;
-  let tx=monster.x,ty=monster.y;
-  if(monster2Active&&monster2.x>=0){const d1=Math.abs(monster.x-player.x)+Math.abs(monster.y-player.y),d2=Math.abs(monster2.x-player.x)+Math.abs(monster2.y-player.y);if(d2<d1){tx=monster2.x;ty=monster2.y;}}
+  const target=nearestEnemy();
+  if(!target)return;
+  const {x:tx,y:ty}=target;
   const angle=Math.atan2(ty-player.y,tx-player.x),len=CELL*1.4,pulse=0.6+0.4*Math.sin(frame*.15);
   ctx.save();ctx.globalAlpha=.85*pulse;ctx.strokeStyle='#ef4444';ctx.lineWidth=2.5;ctx.shadowColor='#ef4444';ctx.shadowBlur=10;ctx.lineCap='round';
   const ex=ppx+Math.cos(angle)*len,ey=ppy+Math.sin(angle)*len;
@@ -700,6 +704,7 @@ function draw(){
     ctx.restore();
   }
   drawPickups();
+  drawCombat();
   // Boss
   if(bossActive){const bx=boss.x*CELL+CELL/2,by=boss.y*CELL+CELL/2,bPulse=.7+.3*Math.sin(t*.12);ctx.save();ctx.globalAlpha=.2*bPulse;ctx.fillStyle='#ef4444';ctx.beginPath();ctx.arc(bx,by,CELL*.95,0,Math.PI*2);ctx.fill();ctx.shadowColor='#ef4444';ctx.shadowBlur=25*bPulse;ctx.globalAlpha=1;em(bx,by,CELL,BOSS_EMOJIS[level%BOSS_EMOJIS.length]);ctx.restore();}
   if(crabActive)drawCreature(14,crab,.78,'#ff853b');
@@ -789,13 +794,13 @@ function tickGame(){
     updateAbility();
     stamina=Math.min(100,stamina+.15+getShopEffect('staminaRegen')*.08);
     if(frame%2===0)recordingMoves.push({px:player.x,py:player.y,mx:monster.x,my:monster.y,skin:activeSkin});
-    tickPowerTimers();tickMagnet();
+    tickPowerTimers();tickMagnet();tickCombat();
 
     // Monster 1
     if(monster.x>=0){
       monsterTimer++;
       if(monsterTimer>=monsterSpeed){monsterTimer=0;
-        if(!freezeActive){const rnd=passivePowers.has('dumbMonster')?.70:.35;if(Math.random()<rnd){const rd=[N,S,E,W].filter(d=>canMove(monster.x,monster.y,d));if(rd.length>0){const d=rd[Math.floor(Math.random()*rd.length)];monster.x+=DX[d];monster.y+=DY[d];}}else{const nxt=bfs(monster.x,monster.y,player.x,player.y);if(nxt!==null){monster.x=nxt%COLS;monster.y=Math.floor(nxt/COLS);}}}
+        if(!freezeActive){const rnd=passivePowers.has('dumbMonster')?.70:.35;if(Math.random()<rnd){const rd=[N,S,E,W].filter(d=>canWalk(monster.x,monster.y,d));if(rd.length>0){const d=rd[Math.floor(Math.random()*rd.length)];monster.x+=DX[d];monster.y+=DY[d];}}else{const nxt=bfs(monster.x,monster.y,player.x,player.y);if(nxt!==null){monster.x=nxt%COLS;monster.y=Math.floor(nxt/COLS);}}}
         if(monster.x===player.x&&monster.y===player.y)hitPlayer();
       }
     }
@@ -803,7 +808,7 @@ function tickGame(){
     if(monster2Active&&monster2.x>=0){
       monster2Timer++;
       if(monster2Timer>=monster2Speed){monster2Timer=0;
-        if(!freezeActive){if(Math.random()<.35){const rd=[N,S,E,W].filter(d=>canMove(monster2.x,monster2.y,d));if(rd.length>0){const d=rd[Math.floor(Math.random()*rd.length)];monster2.x+=DX[d];monster2.y+=DY[d];}}else{const nxt=bfs(monster2.x,monster2.y,player.x,player.y);if(nxt!==null){monster2.x=nxt%COLS;monster2.y=Math.floor(nxt/COLS);}}}
+        if(!freezeActive){if(Math.random()<.35){const rd=[N,S,E,W].filter(d=>canWalk(monster2.x,monster2.y,d));if(rd.length>0){const d=rd[Math.floor(Math.random()*rd.length)];monster2.x+=DX[d];monster2.y+=DY[d];}}else{const nxt=bfs(monster2.x,monster2.y,player.x,player.y);if(nxt!==null){monster2.x=nxt%COLS;monster2.y=Math.floor(nxt/COLS);}}}
         if(monster2.x===player.x&&monster2.y===player.y)hitPlayer();
       }
     }
@@ -819,7 +824,7 @@ function tickGame(){
     if(batActive&&bat.x>=0){
       batTimer++;
       if(batTimer>=Math.max(25,50-level*2)){batTimer=0;
-        if(!freezeActive){if(Math.random()<.6){const rd=[N,S,E,W].filter(d=>canMove(bat.x,bat.y,d));if(rd.length>0){const d=rd[Math.floor(Math.random()*rd.length)];bat.x+=DX[d];bat.y+=DY[d];}}else{const nxt=bfs(bat.x,bat.y,player.x,player.y);if(nxt!==null){bat.x=nxt%COLS;bat.y=Math.floor(nxt/COLS);}}}
+        if(!freezeActive){if(Math.random()<.6){const rd=[N,S,E,W].filter(d=>canWalk(bat.x,bat.y,d));if(rd.length>0){const d=rd[Math.floor(Math.random()*rd.length)];bat.x+=DX[d];bat.y+=DY[d];}}else{const nxt=bfs(bat.x,bat.y,player.x,player.y);if(nxt!==null){bat.x=nxt%COLS;bat.y=Math.floor(nxt/COLS);}}}
         if(bat.x===player.x&&bat.y===player.y)hitPlayer();
       }
     }
@@ -851,7 +856,7 @@ function hitPlayer(){
   _dailyNoHit=false;
   if(passivePowers.has('shield')){
     passivePowers.delete('shield');showIG('🛡️ Escudo destruído!');
-    monster={x:COLS-1,y:ROWS-1};if(monster2Active)monster2={x:COLS-1,y:0};
+    if(monster.x>=0)monster={x:COLS-1,y:ROWS-1};if(monster2Active)monster2={x:COLS-1,y:0};
     if(bossActive)boss={...bossStart};
     unlockAch('shield_save');
     const fl=document.createElement('div');fl.className='hit-flash';document.body.appendChild(fl);setTimeout(()=>{if(fl.parentNode)fl.remove();},350);
@@ -860,7 +865,7 @@ function hitPlayer(){
   lives--;document.getElementById('lives-val').textContent=lives;scheduleSave();
   const fl=document.createElement('div');fl.className='hit-flash';document.body.appendChild(fl);setTimeout(()=>{if(fl.parentNode)fl.remove();},350);
   if(lives<=0){saveReplay();stopControls();gameState='dead';showOverlay('💀 Game Over!','Suas vidas acabaram!','😤 Tentar de Novo');}
-  else{player={x:0,y:0};monster=placeRandom([{...player},{...exit},...keys]);showIG('💔 Restam: '+lives);}
+  else{player={x:0,y:0};if(monster.x>=0)monster=placeRandom([{...player},{...exit},...keys]);showIG('💔 Restam: '+lives);}
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -868,6 +873,11 @@ function hitPlayer(){
 // ═══════════════════════════════════════════════════════════
 function tryMove(dir){
   if(gameState!=='playing')return;
+  const nx=player.x+DX[dir],ny=player.y+DY[dir];
+  if(nx>=0&&nx<COLS&&ny>=0&&ny<ROWS&&blocked(nx,ny)){
+    if(canMove(player.x,player.y,dir)||wallSkill)showIG('Use Bomba para abrir a passagem');
+    return;
+  }
   const sec=secrets.find(s=>s.ax===player.x&&s.ay===player.y&&s.dir===dir);
   const sec2=secrets.find(s=>s.bx===player.x&&s.by===player.y&&s.dir===OPP[dir]);
   if(wallSkill){
@@ -949,7 +959,7 @@ function spawnConfetti(){const colors=['#f7c948','#a855f7','#22c55e','#38bdf8','
 // DIALOGS
 // ═══════════════════════════════════════════════════════════
 const DLGS={
-  1:'Fase 1 — Floresta! Colete as chaves e fuja! Use as passagens secretas!',
+  1:'Colete as chaves e fuja! Toque em Bomba ou pressione B para quebrar caixas e pedras.',
   2:'Fase 2 — Caverna! Cuidado com as armadilhas no chão!',
   3:'Fase 3 — Oceano! Névoa desceu... e um 2º monstro chegou! Ache o 📡 e a 🔦!',
   4:'Fase 4 — Vulcão! Um caranguejo apareceu! Use os portais de lava!',
@@ -998,7 +1008,7 @@ document.getElementById('ranking-save-btn').addEventListener('click',saveScore);
 // ═══════════════════════════════════════════════════════════
 // TUTORIAL
 // ═══════════════════════════════════════════════════════════
-let tutStep=0;const TUT_STEPS=6;
+let tutStep=0;const TUT_STEPS=document.querySelectorAll('.tut-step').length;
 function buildTutDots(){const d=document.getElementById('tut-dots');d.innerHTML='';for(let i=0;i<TUT_STEPS;i++){const s=document.createElement('div');s.className='tut-dot'+(i===0?' active':'');d.appendChild(s);}}
 function tutNext(){const steps=document.querySelectorAll('.tut-step');steps[tutStep].classList.remove('active');tutStep++;if(tutStep>=TUT_STEPS){closeTutorial();return;}steps[tutStep].classList.add('active');document.querySelectorAll('.tut-dot').forEach((d,i)=>d.classList.toggle('active',i===tutStep));document.getElementById('tut-next').innerHTML=tutStep===TUT_STEPS-1?'🎯 Jogar!':'Próximo →';}
 function closeTutorial(){document.getElementById('tutorial-overlay').classList.remove('show');try{localStorage.setItem('lm_tut_done','1');}catch{}}
@@ -1129,6 +1139,11 @@ document.addEventListener('keyup',e=>{
 });
 document.addEventListener('keydown',e=>{
   if(e.target.matches('input,textarea') || document.querySelector('.full-overlay.show:not(#pause-overlay)'))return;
+  if(e.code==='KeyB'&&gameState==='playing'){
+    e.preventDefault();
+    if(!e.repeat)plantBomb();
+    return;
+  }
   if(e.code==='Space'&&gameState==='playing'){e.preventDefault();if(!e.repeat)castHero();return;}
   if(e.key==='Escape'){if(gameState==='playing')pauseGame();else if(gameState==='paused')resumeGame();return;}
   const key=e.key.toLowerCase();

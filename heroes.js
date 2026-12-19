@@ -92,7 +92,7 @@ function fireCorridors(){
   const struck=new Set();
   for(const dir of [N,S,E,W]){
     let {x,y}=player;
-    for(let i=0;i<5&&canMove(x,y,dir);i++){
+    for(let i=0;i<5&&canWalk(x,y,dir);i++){
       x+=DX[dir];y+=DY[dir];
       burst('fire',x,y);
       if(bossActive&&boss.x===x&&boss.y===y)damageBoss();

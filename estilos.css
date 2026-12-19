@@ -604,3 +604,34 @@ html,body{width:100%;height:100%;overflow:hidden;background:#060a14;font-family:
 #ov-btn{border-radius:8px;border:2px solid #fff3ac;box-shadow:0 4px #83411d,0 6px #240d18;}
 @media(max-width:365px){#hud-portrait{display:none;}}
 @media(min-width:601px){#game-overlay{background-size:cover,auto 100%;background-color:#041b18;background-repeat:no-repeat;}}
+
+/* Ataque e habilidade usam botões independentes para o polegar direito. */
+#attack-btn{
+  position:fixed;z-index:22;right:12px;bottom:22px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  width:62px;height:68px;gap:2px;border:2px solid #ffcb72;border-radius:9px;
+  background:linear-gradient(#b63b25,#621d26);color:#fff4ca;
+  box-shadow:inset 0 2px #ffe5a67a,inset 0 -4px #431427,0 0 0 2px #291525,0 4px #140f1b;
+  font:900 12px Nunito,sans-serif;touch-action:manipulation;cursor:pointer;
+}
+#attack-btn .pixel-icon{background-position:66.667% 0;width:36px;height:36px;}
+#attack-btn:active{transform:translateY(2px);}
+#attack-btn:disabled{background:#34222e;color:#ffd989;}
+#attack-btn:disabled .pixel-icon{opacity:.6;}
+@media(orientation:portrait){
+  #hero-ability{bottom:22px;right:84px;height:68px;}
+  #minimap{left:50%;transform:translateX(-50%);width:clamp(52px,calc(100vw - 330px),90px);height:68px;bottom:22px;}
+}
+@media(orientation:portrait) and (max-width:381px){
+  #minimap{left:calc(50% + 4px);width:clamp(38px,calc(100vw - 290px),66px);height:56px;}
+  #ctrl-zone{transform:scale(.88);transform-origin:left bottom;}
+  #hero-ability{right:69px;width:52px;}
+  #attack-btn{width:52px;right:8px;}
+}
+@media(orientation:landscape){
+  #hero-ability{right:85px;bottom:116px;}
+  #attack-btn{bottom:116px;}
+}
+@media(orientation:portrait) and (max-width:339px){
+  #ctrl-zone{transform:scale(.82);}
+}
