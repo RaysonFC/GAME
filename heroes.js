@@ -129,6 +129,13 @@ function heroPose(){
   return {x:x-DX[dir]*remaining,y:y-DY[dir]*remaining,phase};
 }
 
+// Altura da sola em cada quadro do atlas de caminhada (256 px).
+// O ponto de apoio permanece no piso mesmo quando muda a margem da arte.
+const soles=[
+  [240,240,233,240], [240,240,236,236], [240,238,232,238],
+  [238,238,235,234], [237,234,223,231], [235,238,230,230]
+];
+const idleSoles=[469,459,459,455,453,452];
 // Uma linha por herói. Colunas: frente, costas, passada e joelho dobrado.
 function drawWalkFrame(h,size,phase){
   const dir=stride.dir;
@@ -136,28 +143,32 @@ function drawWalkFrame(h,size,phase){
   const extended=phase>=.24&&phase<.76;
   const column=horizontal?(extended?2:3):(dir===N?1:0);
   const flip=horizontal?dir===W:lead<0;
-  const lift=Math.round(CELL*.055*Math.sin(Math.PI*phase));
+  const lift=Math.round(CELL*.028*Math.sin(Math.PI*phase));
   ctx.scale(flip?-1:1,1);
   const offset=-Math.round(size/2);
-  ctx.drawImage(walkAtlas,column*256,h.slot*256,256,256,offset,offset-lift,size,size);
+  ctx.drawImage(walkAtlas,column*256,h.slot*256,256,256,offset,-Math.round(size*soles[h.slot][column]/256)-lift,size,size);
 }
 function drawHero(x,y,phase){
   const h=currentHero();
   if(!h||!atlas.naturalWidth)return em(x,y,CELL*.66,getPlayerEmoji());
-  const size=Math.round(CELL*.79);
+  const size=Math.round(CELL*.74);
+  const floorY=Math.floor(y+CELL*.185);
   ctx.save();
-  ctx.translate(Math.round(x),Math.round(y));
+  ctx.translate(Math.round(x),floorY);
   ctx.fillStyle='#0007';
-  ctx.beginPath();ctx.ellipse(0,CELL*.29,CELL*.26,CELL*.08,0,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.ellipse(0,-CELL*.025,CELL*.23,CELL*.043,0,0,Math.PI*2);ctx.fill();
   if(bubble||wallSkill||hiddenUntil>frame){
     ctx.strokeStyle=bubble?'#75faff':h.color;
     ctx.fillStyle=bubble?'#64ffff44':'#ffffff22';
-    ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(0,0,CELL*.44,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(0,-CELL*.29,CELL*.39,0,Math.PI*2);ctx.fill();ctx.stroke();
   }
   if(hiddenUntil>frame)ctx.globalAlpha=.48;
   ctx.imageSmoothingQuality='high';
   if(phase!==null && walkAtlas.naturalWidth)drawWalkFrame(h,size,phase);
-  else sprite(ctx,h,0,0,Math.round(CELL*.84));
+  else{
+    const side=Math.round(CELL*.78);
+    sprite(ctx,h,0,side*(.5-idleSoles[h.slot]/512),side);
+  }
   ctx.restore();
 }
 ability.addEventListener('click',castHero);

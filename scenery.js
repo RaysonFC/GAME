@@ -176,9 +176,9 @@ function buildTerrain(c){
       }
     }
     // Cada aresta fechada corresponde à mesma barreira usada por canMove.
-    if(x<COLS && (y===ROWS || !canMove(x,y,N)))blocks.push([u+6,v-4,20,8]);
-    if(y<ROWS && (x===COLS || !canMove(x,y,W)))blocks.push([u-4,v+6,8,20]);
-    blocks.push([u-6,v-6,12,12]);
+    if(x<COLS && (y===ROWS || !canMove(x,y,N)))blocks.push([u+5,v-3,22,6]);
+    if(y<ROWS && (x===COLS || !canMove(x,y,W)))blocks.push([u-3,v+5,6,22]);
+    blocks.push([u-5,v-5,10,10]);
   }
   for(const [x,y,w,h] of blocks){
     box(x-1,y,w+5,h+7,'#03091740',2);
@@ -186,7 +186,7 @@ function buildTerrain(c){
   }
   for(const [x,y,w,h] of blocks){
     const pillar=w===h;
-    const z=pillar?5:4;
+    const z=pillar?3:2;
     box(x-.6,y-z-.6,w+1.2,h+z+1.8,edge,2);
     box(x+.6,y-z,w-1.2,h+z,face,1.5);
     box(x+.5,y-z,w-1,h,top,1.5);
@@ -215,11 +215,11 @@ function buildTerrain(c){
       continue;
     }
     if(pillar){
-      box(x+2.5,y-z+2.5,7,7,'#00000026',1);
-      box(x+3,y-z+3.5,6,5,top,1);
+      box(x+1.5,y-z+1.5,7,7,'#00000026',1);
+      box(x+2,y-z+2.5,6,5,top,1);
       if(rand()<.16){
         c.save();
-        c.translate(x+6,y-z+6);
+        c.translate(x+5,y-z+5);
         c.rotate(Math.PI/4);
         box(-2.5,-2.5,5,5,edge,1);
         box(-2,-2,4,4,gem,1);
