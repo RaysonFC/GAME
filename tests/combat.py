@@ -20,7 +20,7 @@ def test_combat():
         page.goto(f"http://127.0.0.1:{server.server_port}/")
         # Avança somente o relógio de combate para isolar cada impacto da IA.
         page.evaluate("""()=>{
-          level=5;initLevel();obstacles.clear();traps=[];grid.fill(0);
+          level=10;initLevel();obstacles.clear();traps=[];grid.fill(0);
           player={x:4,y:4};boss={x:7,y:4};monster={x:8,y:4};
           monster2Active=crabActive=batActive=true;
           monster2={x:4,y:3};crab={x:5,y:4};bat={x:4,y:5};
@@ -68,21 +68,21 @@ def test_combat():
         assert check("freezeActive=false;player.y=2;frame+=54;tickAttacks();!warning&&lives===3")
         assert check("monster.x=2;player.y=1;nextAttack=frame;tickAttacks();!!warning")
         assert check("blastCell(2,1,{hitBoss:false});!warning&&falls.length>0")
-        for n in range(5, 31, 5):
+        for n in range(10, 61, 10):
             page.evaluate(f"level={n};initLevel();nextAttack=frame;tickAttacks()")
             assert check("warning?.owner===boss && warning.cells.length>0")
             assert check("frame=warning.due;tickAttacks();impacts.length>0")
             assert check("bossHP=3;damageBoss(true);!bossActive&&falls.some(f=>f.big)")
-        # O ciclo completo de cenários e chefes se repete a cada 30 fases.
+        # Cada mundo tem dez fases e termina com seu chefe.
         page.evaluate("""()=>{
           const icons=[16,15,14,13,17,12];
           for(level=1;level<=60;level++){
             initLevel();
             const roster=enemies(),target=nearestEnemy();
             const expected=[monster,bat,crab,monster2,monster2,monster][sceneIdx];
-            if(roster.length!==1 || target!==(level%5===0?boss:expected))
+            if(roster.length!==1 || target!==(level%10===0?boss:expected))
               throw Error('Elenco da fase '+level);
-            if(residents[scene.style].icon!==icons[(level-1)%6] || blocked(target.x,target.y))
+            if(residents[scene.style].icon!==icons[Math.floor((level-1)/10)] || blocked(target.x,target.y))
               throw Error('Cenário da fase '+level);
             if(bossActive)bossHP=3;
             blastCell(target.x,target.y,{hitBoss:false});
@@ -90,6 +90,18 @@ def test_combat():
             if(enemies().length || nearestEnemy())throw Error('Inimigo reapareceu na fase '+level);
           }
         }""")
+        # Migração, bloqueio e vitória em cada fronteira entre mundos.
+        assert check("restoreCampaign({level:10})===10 && !Object.keys(campaign.stars).length")
+        for n in range(10, 61, 10):
+            page.evaluate(f"level={n};initLevel();keysCollected=totalKeys;player={{...exit}};checkExit()")
+            assert check("gameState==='playing' && bossActive")
+            assert check("bossHP=3;damageBoss(true);checkExit();gameState==='win'")
+            assert check("campaign.unlocked===Math.min(level+1,60) && campaign.stars[level]===3")
+        assert check("document.getElementById('ov-btn').click();mapDialog.open && level===60")
+        assert check("mapDialog.close();completeStage(10,1);saveGame();loadGame() && level===60 && campaign.stars[10]===3")
+        assert check("restoreCampaign({level:1});gameState='intro';openMap();document.querySelectorAll('.stage:disabled').length===9")
+        assert check("renderWorld(1);document.querySelectorAll('.stage:disabled').length===10")
+        assert check("renderWorld(0);document.querySelector('.stage').click();level===1 && gameState==='playing' && !mapDialog.open")
         browser.close()
         server.shutdown()
 

@@ -10,8 +10,8 @@ function paintIcon(c,index,x,y,size){
   c.drawImage(art,slot%columns*side,Math.floor(slot/columns)*side,side,side,x,y,size,size);
 }
 function drawReplayEnemy(c,lvl,x,y,size){
-  const i=(lvl-1)%SCENES.length;
-  if(lvl%5!==0)return paintIcon(c,residents[SCENES[i].style].icon,x,y,size);
+  const i=worldOf(lvl);
+  if(!isGuardian(lvl))return paintIcon(c,residents[SCENES[i].style].icon,x,y,size);
   const side=bossAtlas.naturalWidth/3;
   if(side)c.drawImage(bossAtlas,i%3*side,Math.floor(i/3)*side,side,side,x,y,size,size);
 }
@@ -39,7 +39,7 @@ function drawObject(index,x,y,scale,{lift=0,glow,turn=0,width=1,alpha=1}={}){
   ctx.restore();
 }
 function drawPickups(){
-  const open=keysCollected>=totalKeys;
+  const open=keysCollected>=totalKeys&&!bossActive;
   drawObject(open?9:8,exit.x,exit.y,.85,{glow:open?'#60ffb9':null});
   for(const k of keys){
     if(k.collected)continue;

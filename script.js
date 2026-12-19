@@ -22,7 +22,7 @@ const TIPS = [
   '🧲 O Imã atrai moedas na mesma linha ou coluna!',
   '❤️ Compre Vida Extra na loja para chegar mais longe!',
   '🎯 Desafios diários dão moedas bônus — não perca!',
-  '👹 Fique atento ao chefe! Ele aparece a cada 5 fases.',
+  '👹 Fique atento ao chefe! Ele aparece a cada 10 fases.',
 ];
 
 function runLoadingScreen(onDone) {
@@ -145,7 +145,7 @@ let saveTimer=null;
 function saveGame(){
   try{
     localStorage.setItem(SAVE_KEY,JSON.stringify({
-      level:gameState==="win"?level+1:level,score,lives,achCoinTotal,achState,achSecretCount,achPerfectStreak,
+      level:campaign.unlocked,campaign,score,lives,achCoinTotal,achState,achSecretCount,achPerfectStreak,
       xp,shopUpgrades,unlockedSkins,activeSkin,permanentCoins,
       ranking:getRanking(), ts:Date.now()
     }));
@@ -155,7 +155,7 @@ function loadGame(){
   try{
     const raw=localStorage.getItem(SAVE_KEY); if(!raw) return false;
     const d=JSON.parse(raw);
-    level=d.level||1; score=d.score||0; lives=d.lives||3; achCoinTotal=d.achCoinTotal||0;
+    level=restoreCampaign(d); score=d.score||0; lives=d.lives||3; achCoinTotal=d.achCoinTotal||0;
     achState=d.achState||{}; achSecretCount=d.achSecretCount||0; achPerfectStreak=d.achPerfectStreak||0;
     xp=d.xp||0; shopUpgrades=d.shopUpgrades||{}; unlockedSkins=d.unlockedSkins||['fairy'];
     activeSkin=d.activeSkin||'fairy'; permanentCoins=d.permanentCoins||0;
@@ -334,7 +334,7 @@ const SCENES=[
   {name:'Noite',   floor:'#150d2e',floorAlt:'#180f34',wall:'#7c3aed',glow:'#c084fc',bg:'#04020e',style:'night',  accent:'#e879f9'},
 ];
 let sceneIdx=0,scene=SCENES[0];
-function applyScene(lvl){ sceneIdx=(lvl-1)%SCENES.length; scene=SCENES[sceneIdx]; document.body.style.background=scene.bg; const t=document.getElementById('stag'); if(t) t.textContent=' '+scene.name; }
+function applyScene(lvl){ sceneIdx=worldOf(lvl); scene=SCENES[sceneIdx]; document.body.style.background=scene.bg; const t=document.getElementById('stag'); if(t) t.textContent=' '+scene.name; }
 
 // ═══════════════════════════════════════════════════════════
 // POWER-UPS
@@ -463,7 +463,7 @@ let bossStart={x:0,y:0};
 
 function initBoss(bp){
   boss={...bp}; bossStart={...bp};
-  bossHP=bossMaxHP=8+level*2; bossTimer=0; bossSpeed=Math.max(30,70-level*2);
+  bossHP=bossMaxHP=9+sceneIdx*3; bossTimer=0; bossSpeed=60-sceneIdx*5;
   bossActive=true;
   updateBossBar();
   showIG('⚠️ CHEFE APARECEU! Lv.'+level);
@@ -523,7 +523,7 @@ function spawnResident(occupied){
     if(x+y>=5&&!occupied.some(p=>p.x===x&&p.y===y))choices.push({x,y});
   }
   const pos=choices[Math.floor(Math.random()*choices.length)]||placeRandom(occupied);
-  if(level%5===0){initBoss(pos);return;}
+  if(isGuardian(level)){initBoss(pos);return;}
   switch(scene.style){
     case 'cave': bat=pos;batActive=true;break;
     case 'ocean': crab=pos;crabActive=true;break;
@@ -816,7 +816,10 @@ function tickGame(){
       const target=nearestEnemy();
       recordingMoves.push({px:player.x,py:player.y,mx:target?.x??-1,my:target?.y??-1,skin:activeSkin});
     }
-    tickPowerTimers();tickMagnet();tickCombat();tickAttacks();
+    tickPowerTimers();tickMagnet();tickCombat();
+    if(!bossActive)checkExit();
+    if(gameState!=='playing')return;
+    tickAttacks();
     if(gameState!=='playing')return;
 
     // Monster 1
@@ -931,22 +934,28 @@ function afterMove(){
   for(const p of portals){if((player.x===p.ax&&player.y===p.ay)||(player.x===p.bx&&player.y===p.by)){const tx=player.x===p.ax?p.bx:p.ax,ty=player.y===p.ay?p.by:p.ay;player.x=tx;player.y=ty;spawnFloat('🌀+20',player.x,player.y);score+=Math.round(20*mult);document.getElementById('score-val').textContent=score;break;}}
   // Traps
   for(const tr of traps){if(!tr.hit&&player.x===tr.x&&player.y===tr.y){tr.hit=true;burst('bomb',tr.x,tr.y);stamina=Math.max(0,stamina-35);spawnFloat('-35⚡',player.x,player.y);_dailyNoHit=false;if(stamina<=0&&lives>1){lives--;document.getElementById('lives-val').textContent=lives;player={x:0,y:0};}}}
-  // Win
+  checkExit();
+}
+function checkExit(){
+  if(gameState!=='playing')return;
   if(player.x===exit.x&&player.y===exit.y&&keysCollected>=totalKeys){
+    if(bossActive){showIG('Derrote '+guardians[sceneIdx][0]+' para sair!');return;}
     const elapsed=(frame-achLevelStart)/60;
     const starCount=elapsed<30?3:elapsed<60?2:1;
     if(elapsed<30) _dailySpeedOk=true;
     const starStr=['⭐','⭐⭐','⭐⭐⭐'][starCount-1];
+    const mult=passivePowers.has('doubleScore')?2:1;
     const bonus=Math.round(200*level*starCount*mult);
     score+=bonus;addXP(XP_REWARDS.levelComplete);
     document.getElementById('score-val').textContent=score;
     if(starCount===3){achPerfectStreak++;if(achPerfectStreak>=3)unlockAch('stars3x3');}else achPerfectStreak=0;
     permanentCoins+=starCount*3;
-    stopControls();gameState='win';
+    stopControls();gameState='win';completeStage(level,starCount);
     playNotes(523,659,784,1047);
     saveReplay();checkAchievements();checkDailyComplete();checkSkinUnlocks();spawnConfetti();
     saveGame();
-    showOverlay('🎉 Escapou!',starStr+'\nBônus: +'+bonus+' pts\n\nEscolha seu poder!','⚡ Próxima fase');
+    if(level===lastStage)showOverlay('Campanha concluída!',starStr+' · +'+bonus+' pts','Ver mapa');
+    else showOverlay(isGuardian(level)?'Novo mundo · '+worlds[sceneIdx+1]:'🎉 Escapou!',starStr+'\nBônus: +'+bonus+' pts\n\nEscolha seu poder!','⚡ Próxima fase');
 
   }
 }
@@ -987,7 +996,7 @@ function showDialog(lvl){
   const detail=bossActive
     ? guardians[sceneIdx][0]+' — desvie de '+guardians[sceneIdx][1]+'!'
     : resident.name+' — '+resident.hint;
-  const txt='Fase '+lvl+' · '+scene.name+'\n'+detail;
+  const txt='Fase '+lvl+' · '+worlds[sceneIdx]+'\n'+detail;
   document.getElementById('dialog-text').textContent=txt;
   document.getElementById('dialog-box').classList.add('show');
   clearTimeout(dialogTimer);dialogTimer=setTimeout(closeDialog,5500);
@@ -1231,6 +1240,8 @@ document.addEventListener('visibilitychange',()=>{
   }
 });
 document.getElementById('ov-btn').addEventListener('click',()=>{
+  if(gameState==='win'&&level===lastStage){openMap();return;}
+  if(gameState==='intro')level=campaign.unlocked;
   document.getElementById('game-overlay').classList.remove('show');
   if(gameState==='win'){
     level++;

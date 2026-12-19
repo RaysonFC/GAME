@@ -134,6 +134,7 @@
   </div>
   <button id="choose-hero"></button>
   <button class="ov-btn" id="ov-btn">&#9654; Jogar!</button>
+  <button class="open-map">Mapa da aventura</button>
 </div>
 <div class="full-overlay" id="config-overlay">
   <div id="config-box">
@@ -167,6 +168,7 @@
     <div class="pause-btn-row">
       <button class="p-btn p-btn-resume" id="btn-resume">&#9654; Continuar</button>
   <div class="mrow">
+    <button class="mbtn open-map">Mapa da aventura</button>
     <button class="mbtn" id="skins-btn">🧚 Personagens</button>
     <button class="mbtn" id="ach-btn">&#127942; Conquistas</button>
     <button class="mbtn" id="ranking-btn">&#127941; Ranking</button>
@@ -250,6 +252,16 @@
 <script src="heroes.js"></script>
 <script src="encounters.js"></script>
 <script src="combat.js"></script>
+<dialog id="adventure" aria-labelledby="world-name">
+  <header>Mapa da aventura <span id="star-total"></span><button id="map-close" aria-label="Fechar mapa">×</button></header>
+  <nav><button id="back-world" aria-label="Mundo anterior">‹</button>
+    <div aria-live="polite"><small id="world-progress"></small><h2 id="world-name"></h2></div>
+    <button id="next-world" aria-label="Próximo mundo">›</button></nav>
+  <div id="trail-map"></div>
+  <footer><div id="guardian-art"></div><div><small>CHEFE</small><br><strong id="guardian-name"></strong></div><span id="world-score"></span></footer>
+  <p id="map-info"></p>
+</dialog>
+<script src="campaign.js"></script>
 <script src="script.js"></script>
 </body>
 </html>

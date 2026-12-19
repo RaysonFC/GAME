@@ -636,3 +636,40 @@ html,body{width:100%;height:100%;overflow:hidden;background:#060a14;font-family:
   #ctrl-zone{transform:scale(.82);}
 }
 #boss-bar-label{white-space:nowrap;font:900 12px Nunito,sans-serif;letter-spacing:.4px;color:#fff1c6;background:#281628e6;padding:0 8px;border-radius:4px;}
+
+/* Mapa da aventura */
+#game-overlay .open-map,#adventure button{
+  color:#fff4c6;background:linear-gradient(#66406b,#342044);
+  border:2px solid #efbc70;border-radius:10px;box-shadow:0 3px #130c20;
+  font: bold 18px 'Nunito',sans-serif;cursor:pointer;
+}
+#game-overlay .open-map{padding:10px 24px}
+#adventure[open]{
+  display:flex;flex-direction:column;margin:auto;width:min(96vw,460px);height:min(96dvh,840px);
+  max-height:98dvh;overflow:auto;overscroll-behavior:contain;border:3px solid #e5b771;border-radius:18px;
+  color:#fff6da;background:#20152f;font: bold 16px 'Nunito',sans-serif;
+}
+#adventure::backdrop{background:#0c061cdb}
+#adventure header,#adventure nav,#adventure footer{display:flex;align-items:center;gap:8px;padding:6px 12px}
+#adventure header{background:#372244;font-size:17px}
+#adventure span{margin-left:auto;color:#ffdc72;font-size:14px;white-space:nowrap}
+#adventure nav{justify-content:space-between;text-align:center;padding-block:9px}
+#adventure h2{font-size:clamp(16px,5vw,22px);line-height:1.2}
+#adventure small{font-size:12px;color:#ebc690}
+#adventure button{width:42px;height:42px;font-size:26px;line-height:1}
+#adventure nav button:disabled{opacity:.35}
+#trail-map{flex:1;min-height:400px;position:relative;background:linear-gradient(#13092518,#11052044),url(worlds.png);background-size:100% 100%,300% 200%;border-block:2px solid #dfaf69}
+#trail-map svg{position:absolute;inset:0;width:100%;height:100%}
+#trail-map polyline{fill:none;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+#adventure .stage{
+  position:absolute;transform:translate(-50%,-50%);border-radius:50%;font-size:19px;
+  background:linear-gradient(#ffe897,#e38431);color:#442016;border:3px solid #fff0b9;
+  box-shadow:0 3px #98421f,0 0 0 3px #30182b,0 5px 0 3px #30182b;
+}
+#adventure .stage:disabled{background:linear-gradient(#57516a,#29243a);color:white;border-color:#bbb0be;cursor:default}
+#adventure .stage small{position:absolute;bottom:-14px;left:50%;transform:translateX(-50%);color:#ffdc48;background:#231629;border-radius:8px;padding:2px 4px;font-size:13px;white-space:nowrap}
+#adventure .current{outline:3px solid #fff7a4;outline-offset:5px;box-shadow:0 0 22px 8px #ffbe32}
+#adventure .guardian{border-color:#ffad71;background:linear-gradient(#ba474e,#621e42);color:white}
+.guardian::before{content:'👑';position:absolute;top:-20px;left:50%;transform:translateX(-50%);font-size:23px}
+#guardian-art{width:50px;height:50px;background:url(bosses.png) 0 0/300% 200%;image-rendering:pixelated}
+#map-info{font-size:13px;text-align:center;color:#e4d7fa;padding:0 6px 10px}
