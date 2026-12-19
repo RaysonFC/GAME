@@ -126,7 +126,16 @@
 </div>
 
 <!-- OVERLAYS -->
-<div class="full-overlay show" id="game-overlay">
+<div class="full-overlay show home" id="game-overlay">
+  <div class="home-only home-sky" aria-hidden="true"></div>
+  <div class="home-only home-top">
+    <span><i class="pixel-icon art-0"></i><b id="home-coins"></b></span>
+    <span id="home-stars"></span>
+    <button id="home-music" aria-label="Música"></button>
+    <button data-shortcut="config-btn" aria-label="Configurações">&#57361;</button>
+  </div>
+  <div class="home-only game-logo"><img src="logo.png" alt="Labirinto Mágico"></div>
+  <div class="home-only" id="home-stage"></div>
   <div class="ov-title" id="ov-title" style="color:#f7c948">Labirinto<br>M&#225;gico!</div>
   <div class="ov-sub" id="ov-sub">Colete as chaves e encontre a saída.&#10;Cada cenário tem seu próprio adversário.</div>
   <div id="control-choice" role="group" aria-label="Controle de movimento">
@@ -136,6 +145,12 @@
   <button id="choose-hero"></button>
   <button class="ov-btn" id="ov-btn">&#57388; Jogar!</button>
   <button class="open-map">Mapa da aventura</button>
+  <nav class="home-only home-nav" aria-label="Atalhos">
+    <button data-shortcut="skins-btn"><i id="home-face"></i>Heróis</button>
+    <button data-shortcut="shop-btn"><i>&#57363;</i>Loja</button>
+    <button data-shortcut="ach-btn"><i>&#57364;</i>Conquistas</button>
+    <button data-shortcut="ranking-btn"><i>&#57349;</i>Ranking</button>
+  </nav>
 </div>
 <div class="full-overlay" id="config-overlay">
   <div id="config-box">

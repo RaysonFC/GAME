@@ -226,6 +226,18 @@ def test_combat():
           startStage(1);
           if(secretRun||totalKeys!==2)throw Error('Retorno à campanha');
         }""")
+        page.evaluate("""()=>{
+          for(let i=0;i<6;i++){
+            campaign.unlocked=10*i+1;
+            renderHome();
+            if(!document.getElementById('home-stage').textContent.includes(worlds[i]))
+              throw Error('Mundo inicial incorreto');
+          }
+          for(const skin of SKINS){
+            activeSkin=skin.id;syncHero();
+            if(!document.querySelector('#home-face .portrait'))throw Error('Retrato ausente');
+          }
+        }""")
         browser.close()
         server.shutdown()
 

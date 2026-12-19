@@ -1,5 +1,10 @@
 // Cada partitura usa semitons relativos à tônica. Pausas são representadas por null.
 const scores={
+  menu:{bpm:96,root:196,wave:'sine',bass:[0,5,9,7,0,5,2,7],
+    tune:[12,16,19,null,26,24,19,16,17,null,21,24,28,null,24,21,
+      21,19,16,12,9,null,12,16,14,19,23,null,26,null,23,19,
+      24,null,19,16,12,14,16,19,21,17,12,null,17,21,24,null,
+      26,21,17,14,21,null,17,14,19,23,26,19,14,null,11,null]},
   forest:{bpm:108,root:196,wave:'triangle',bass:[0,5,9,7],tune:[12,16,19,null,21,19,16,14,12,null,9,12,14,16,14,null]},
   cave:{bpm:76,root:146.83,wave:'sine',bass:[0,-2,-5,-2],tune:[12,null,19,null,15,14,null,7,10,null,17,15,null,14,12,null]},
   ocean:{bpm:88,root:174.61,wave:'sine',bass:[0,7,9,5],tune:[7,12,16,19,21,null,19,16,14,17,21,24,19,null,16,12]},
@@ -21,8 +26,8 @@ function voice(out,time,hz,length,volume,wave='sine',endHz=hz){
 }
 let musicBus,track,beat=0,nextBeat=0;
 function syncMusic(){
-  const theme=cfg.music && gameState==='playing' && !document.hidden &&
-    audioContext?.state==='running' ? scene.style : null;
+  const selection=gameState==='intro'?'menu':gameState==='playing'?scene.style:null;
+  const theme=cfg.music&&!document.hidden&&audioContext?.state==='running'?selection:null;
   if(!theme && !musicBus)return;
   const now=audioContext.currentTime;
   if(track!==theme){
@@ -43,16 +48,20 @@ function syncMusic(){
   const step=30/bpm;
   nextBeat=Math.max(now,nextBeat);
   while(nextBeat<now+.15){
-    const bar=Math.floor(beat/8)%4;
+    const bar=Math.floor(beat/8)%bass.length;
     const pitch=n=>root*2**(n/12);
     if(beat%4===0){
       const low=pitch(bass[bar]-12);
       voice(musicBus,nextBeat,low,step*5,.067,'triangle');
       voice(musicBus,nextBeat,low*3,step*4,.023);
     }
-    const note=tune[beat%16];
+    if(theme==='menu'&&beat%2===0){
+      const chord=[0,7,12,7];
+      voice(musicBus,nextBeat,pitch(bass[bar]+chord[(beat/2)%4]),step*2,.026,'triangle');
+    }
+    const note=tune[beat%tune.length];
     if(note!==null){
-      const hz=pitch(note+(beat%32>=16 && beat%4===2?5:0));
+      const hz=pitch(note+(theme!=='menu' && beat%32>=16 && beat%4===2?5:0));
       voice(musicBus,nextBeat,hz,step*2.5,.047,wave);
       voice(musicBus,nextBeat+step*1.5,hz,step*2,.011);
       if(theme==='ice')voice(musicBus,nextBeat,hz*3,step,.012);

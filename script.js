@@ -194,6 +194,7 @@ function spawnXPFloat(text,wx,wy){
 // ═══════════════════════════════════════════════════════════
 let permanentCoins=0;
 function updateWallet(){
+  document.getElementById('home-coins').textContent=permanentCoins;
   document.getElementById('coins-val').textContent=permanentCoins;
   document.getElementById('shop-coin-count').textContent=permanentCoins;
 }
@@ -1048,14 +1049,41 @@ function spawnFloat(text,wx,wy){const{ox,oy}=getOffset();const el=document.creat
 let gtostTimer=null;
 function showIG(msg){const t=document.getElementById('gtost');if(!t)return;t.textContent=msg;t.style.opacity='1';clearTimeout(gtostTimer);gtostTimer=setTimeout(()=>{t.style.opacity='0';},2200);}
 function showToast(msg){const t=document.getElementById('toast');t.innerHTML=msg;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2500);}
+const homeScreen=document.getElementById('game-overlay');
+const musicToggle=document.getElementById('home-music');
+function refreshMusicToggle(){
+  musicToggle.setAttribute('aria-pressed',String(cfg.music));
+  musicToggle.textContent=cfg.music?'♫':'♫ ×';
+}
+musicToggle.onclick=()=>{
+  cfg.music=!cfg.music;
+  saveCfg();enableAudio();syncMusic();refreshMusicToggle();
+};
+homeScreen.querySelectorAll('[data-shortcut]').forEach(btn=>{
+  btn.onclick=()=>document.getElementById(btn.dataset.shortcut).click();
+});
+function renderHome(){
+  const n=campaign.unlocked,i=worldOf(n);
+  homeScreen.classList.add('home');
+  const sky=homeScreen.querySelector(".home-sky");
+  sky.style.setProperty("--column",(i%3)*50+"%");
+  sky.style.setProperty("--row",i>=3?"100%":"0%");
+  sky.style.setProperty("--crop",i>=3?"75%":"25%");
+  document.getElementById('home-stage').textContent='Mundo '+(i+1)+' · '+worlds[i];
+  document.getElementById('home-stars').textContent='\ue000 '+Object.values(campaign.stars).reduce((a,b)=>a+b,0)+'/180';
+  document.getElementById('ov-btn').textContent='\ue02c '+(n===1&&!campaign.stars[1]?'Jogar':'Continuar')+' · Fase '+n;
+  refreshMusicToggle();
+}
 function showOverlay(title,sub,btnText){
+  homeScreen.classList.remove('home');
   document.getElementById('choose-hero').hidden=gameState!=='intro'&&gameState!=='win';
   document.getElementById('ov-title').innerHTML=title;
   document.getElementById('ov-title').style.color=gameState==='dead'?'#ff4466':'#f7c948';
   document.getElementById('ov-sub').textContent=sub;
   document.getElementById('ov-btn').textContent=btnText;
 
-  document.getElementById('game-overlay').classList.add('show');
+  if(gameState==='intro')renderHome();
+  homeScreen.classList.add('show');
 }
 function spawnConfetti(){const colors=['#f7c948','#a855f7','#22c55e','#38bdf8','#f97316','#ec4899'];for(let i=0;i<55;i++){setTimeout(()=>{const el=document.createElement('div');el.className='confetti-piece';el.style.cssText='left:'+Math.random()*100+'vw;top:-10px;width:'+(6+Math.random()*7)+'px;height:'+(6+Math.random()*7)+'px;background:'+colors[Math.floor(Math.random()*colors.length)]+';border-radius:2px;animation-duration:'+(0.9+Math.random()*.7)+'s;';document.body.appendChild(el);setTimeout(()=>{if(el.parentNode)el.remove();},1700);},i*20);}}
 
@@ -1219,7 +1247,7 @@ document.getElementById('config-save').addEventListener('click',()=>{
   cfg.music=document.getElementById('cfg-music').checked;
   const fog=document.querySelector('input[name="fog"]:checked');if(fog)cfg.fogDensity=fog.value;
   const sfxEl=document.getElementById('cfg-sfx');if(sfxEl)cfg.sfx=sfxEl.checked;
-  saveCfg();
+  saveCfg();enableAudio();refreshMusicToggle();
   document.getElementById('config-overlay').classList.remove('show');
   showToast('\ue01b Configurações salvas!');
 });
@@ -1331,7 +1359,7 @@ const hasSave=loadGame();
 updateWallet();
 syncHero(); // vars already declared above
 
-applyScene(1);genMaze();gameState='intro';
+applyScene(level);genMaze();gameState='intro';renderHome();
 
 if(hasSave&&level>1){
   const sub=document.getElementById('ov-sub');

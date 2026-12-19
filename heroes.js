@@ -58,6 +58,8 @@ function syncHero(){
   const name=h?.name||SKINS.find(s=>s.id===activeSkin)?.name||'Luma';
   document.getElementById('hud-portrait').innerHTML=portrait(skinFor(activeSkin));
   document.getElementById('choose-hero').innerHTML=(portrait(skinFor(activeSkin)))+name+' · Trocar';
+  document.getElementById('home-face').innerHTML=portrait(skinFor(activeSkin));
+  document.getElementById('choose-hero').style.setProperty('--row',(h?.slot||0)*20+'%');
   document.getElementById('dialog-speaker').textContent=name;
   ability.hidden=!h;
   if(h)ability.dataset.rank=skillRank(h)+1;
