@@ -727,3 +727,16 @@ body .ov-title{letter-spacing:0;text-shadow:0 3px #a34c20,0 6px #391929,3px 6px 
 .portrait.extra{background-image:url(extras.png);background-size:400% 200%}
 .skin-card.locked{opacity:.78}
 .skin-card.locked .skin-badge{color:#ffe3a1}
+
+#hero-tabs{display:flex;margin:10px 14px 0;gap:6px}
+#hero-tabs button{flex:1;padding:9px 0;font-size:15px;border:1px solid #704b95;background:#20122f;color:#dabeff;cursor:pointer}
+#hero-tabs [aria-pressed=true]{background:#513062;color:#ffe696;border-color:#edbc74}
+#skin-body:not(.missions) .bonus.locked,#skin-body.missions .skin-card:not(.bonus){display:none}
+#skin-body.missions{grid-template-columns:repeat(2,minmax(0,1fr))}
+#skin-body .bonus{opacity:1;padding:10px 8px}
+.bonus .portrait{width:78px}
+.bonus .skin-req{font-size:13px;line-height:1.3}
+.mission-bar{width:88%;height:7px;background:#432c58}
+.mission-bar i{display:block;height:100%;background:#73edbb}
+.mission-count{font-size:13px;color:#93f8c7}
+#hero-tabs:has(#mission-tab[aria-pressed=true]) + #train-hero{display:none}

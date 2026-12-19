@@ -167,10 +167,29 @@ def test_combat():
         }""")
         page.evaluate("""async ()=>{
           await extras.decode();
-          level=10;xp=500;achPerfectStreak=5;achCoinTotal=50;
-          achState.boss_kill=true;
-          for(let i=0;i<10;i++)achState['test'+i]=true;
-          checkSkinUnlocks();renderSkins();
+          missions={};unlockedSkins=['fairy'];activeSkin='fairy';level=1;initLevel();
+          renderSkins();
+          if(document.querySelectorAll('.bonus:disabled').length!==8)throw Error('Bloqueio inicial');
+          for(let n of [1,1,2,3,4,5]){
+            level=n;initLevel();keysCollected=totalKeys;player={...exit};checkExit();
+            if(n===1&&(missionCount(skinFor('star'))!==1||missionCount(skinFor('ninja'))!==1))
+              throw Error('Fase duplicada');
+          }
+          level=10;initLevel();bossHP=3;damageBoss(true);
+          level=1;initLevel();player={x:0,y:0};traps=[];inLevelItems=[];
+          keys=Array.from({length:12},()=>({x:0,y:0}));
+          coins=Array.from({length:40},()=>({x:0,y:0}));
+          portals=[{ax:0,ay:0,bx:1,by:0}];
+          for(let i=0;i<8;i++)afterMove();
+          for(let i=0;i<5;i++)flashSecret();
+          for(let i=0;i<9;i++){
+            obstacles.set(0,{x:0,y:0,stone:true});
+            blastCell(0,0,{hitBoss:false});
+          }
+          saveGame();missions={};unlockedSkins=[];loadGame();
+          if(missions.robot!==9||unlockedSkins.includes('robot'))throw Error('Progresso parcial');
+          obstacles.set(0,{x:0,y:0,stone:true});blastCell(0,0,{hitBoss:false});
+          renderSkins();
           const cards=document.querySelectorAll('.skin-card:not(:disabled) .extra');
           if(cards.length!==8)throw Error('Desbloqueio');
           for(const card of cards){

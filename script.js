@@ -146,7 +146,7 @@ function saveGame(){
   try{
     localStorage.setItem(SAVE_KEY,JSON.stringify({
       level:campaign.unlocked,campaign,score,lives,achCoinTotal,achState,achSecretCount,achPerfectStreak,
-      xp,training,shopUpgrades,unlockedSkins,activeSkin,permanentCoins,
+      xp,training,missions,shopUpgrades,unlockedSkins,activeSkin,permanentCoins,
       ranking:getRanking(), ts:Date.now()
     }));
   }catch(e){console.warn('Save failed',e);}
@@ -158,7 +158,8 @@ function loadGame(){
     level=restoreCampaign(d); score=d.score||0; lives=d.lives||3; achCoinTotal=d.achCoinTotal||0;
     achState=d.achState||{}; achSecretCount=d.achSecretCount||0; achPerfectStreak=d.achPerfectStreak||0;
     training=d.training||{};xp=d.xp||0; shopUpgrades=d.shopUpgrades||{}; unlockedSkins=d.unlockedSkins||['fairy'];
-    activeSkin=d.activeSkin||'fairy'; permanentCoins=d.permanentCoins||0;
+    missions=d.missions||{};
+    activeSkin=heroes.some(h=>h.id===d.activeSkin)||unlockedSkins.includes(d.activeSkin)?d.activeSkin:'fairy'; permanentCoins=d.permanentCoins||0;
     if(d.ranking&&!localStorage.getItem('lm_ranking')) saveRanking(d.ranking);
     return true;
   }catch{ return false; }
@@ -246,30 +247,62 @@ document.getElementById('shop-close').addEventListener('click',closeShop);
 // ═══════════════════════════════════════════════════════════
 const SKINS=[
   ...heroes,
-  {id:'wizard',extra:0,name:'Mago',req:'Nível 3',reqCheck:()=>level>=3},
-  {id:'ninja',extra:1,name:'Ninja',req:'Nível 5',reqCheck:()=>level>=5},
-  {id:'robot',extra:2,name:'Robô',req:'500 XP',reqCheck:()=>xp>=500},
-  {id:'alien',extra:3,name:'Alien',req:'Nível 10',reqCheck:()=>level>=10},
-  {id:'ghost',extra:4,name:'Fantasminha',req:'10 conquistas',reqCheck:()=>Object.keys(achState).length>=10},
-  {id:'dragon',extra:5,name:'Dragão',req:'Chefe derrotado',reqCheck:()=>!!achState['boss_kill']},
-  {id:'star',extra:6,name:'Estrela',req:'3 estrelas em 5 fases',reqCheck:()=>achPerfectStreak>=5},
-  {id:'cat',extra:7,name:'Gatinho',req:'50 moedas coletadas',reqCheck:()=>achCoinTotal>=50},
+  {id:'wizard',extra:0,name:'Mago',req:'Colete 12 chaves',goal:12},
+  {id:'ninja',extra:1,name:'Ninja',req:'Vença 3 fases diferentes sem ser atingido',goal:3},
+  {id:'robot',extra:2,name:'Robô',req:'Destrua 10 pedras',goal:10},
+  {id:'alien',extra:3,name:'Alien',req:'Use portais 8 vezes',goal:8},
+  {id:'ghost',extra:4,name:'Fantasminha',req:'Atravesse passagens secretas 5 vezes',goal:5},
+  {id:'dragon',extra:5,name:'Dragão',req:'Derrote o Tronco Ancestral na fase 10',goal:1},
+  {id:'star',extra:6,name:'Estrela',req:'Ganhe 3 estrelas em 5 fases diferentes',goal:5},
+  {id:'cat',extra:7,name:'Gatinho',req:'Recolha 40 moedas no labirinto',goal:40},
 ];
-let unlockedSkins=['fairy'], activeSkin='fairy';
-function checkSkinUnlocks(){
-  SKINS.forEach(s=>{ if(!s.skill&&!unlockedSkins.includes(s.id)&&s.reqCheck()){ unlockedSkins.push(s.id); showToast('\ue02a Personagem liberado · '+s.name+'!'); scheduleSave(); } });
+let unlockedSkins=['fairy'], activeSkin='fairy',missions={};
+function missionCount(s){
+  return s.id==='star'||s.id==='ninja'?Object.keys(missions[s.id]||{}).length:missions[s.id]||0;
 }
+function advanceMission(id){
+  if(unlockedSkins.includes(id))return;
+  const skin=SKINS.find(s=>s.id===id);
+  if(id==='star'||id==='ninja'){
+    const cleared=missions[id]??={};
+    if(cleared[level])return;
+    cleared[level]=true;
+  }else missions[id]=missionCount(skin)+1;
+  if(missionCount(skin)>=skin.goal){
+    unlockedSkins.push(id);
+    showToast('Missão concluída · '+skin.name+' liberado!');
+    saveGame();
+  }else scheduleSave();
+}
+function missionCard(s,unlocked){
+  if(unlocked)return '<span class="skin-req">Personagem liberado</span>';
+  const n=missionCount(s);
+  return `<span class="skin-req">${s.req}</span>
+    <span class="mission-bar"><i style="width:${100*n/s.goal}%"></i></span>
+    <span class="mission-count">${n} / ${s.goal}</span>`;
+}
+const missionTab=document.getElementById('mission-tab');
+function showMissions(on){
+  document.getElementById('skin-body').classList.toggle('missions',on);
+  document.getElementById('skin-body').scrollTop=0;
+  missionTab.setAttribute('aria-pressed',on);
+  document.getElementById('hero-tab').setAttribute('aria-pressed',!on);
+}
+missionTab.onclick=()=>showMissions(true);
+document.getElementById('hero-tab').onclick=()=>showMissions(false);
 function renderSkins(){
   updateTrainingButton();
+  const completed=SKINS.filter(s=>s.goal&&unlockedSkins.includes(s.id)).length;
+  missionTab.textContent='Missões · '+completed+'/8';
   const body=document.getElementById('skin-body'); if(!body) return;
   body.innerHTML=SKINS.map(s=>{
     const unlocked=s.skill||unlockedSkins.includes(s.id),active=activeSkin===s.id;
-    return `<button class="skin-card${active?' active':''}${!unlocked?' locked':''}" data-id="${s.id}"
+    return `<button class="skin-card${s.goal?' bonus':''}${active?' active':''}${!unlocked?' locked':''}" data-id="${s.id}"
       style="--accent:${s.color||'#c084fc'}" aria-pressed="${active}" ${unlocked?'':'disabled'}>
       ${portrait(s)}
       <span class="skin-name">${s.name}${s.skill?' · Poder '+(skillRank(s)+1):''}</span>
-      <span class="skin-req">${s.req}${s.skill?'<br>'+skillStats(s).summary:''}</span>
-      <span class="skin-badge">${active?'\ue01b Ativo':unlocked?'Usar':'\ue002'}</span>
+      ${s.skill?`<span class="skin-req">${s.req}<br>${skillStats(s).summary}</span>`:missionCard(s,unlocked)}
+      <span class="skin-badge">${active?'\ue01b Ativo':unlocked?'Usar':'Bloqueado'}</span>
     </button>`;
   }).join('');
   body.querySelectorAll('.skin-card:not(.locked)').forEach(el=>{
@@ -284,7 +317,7 @@ function renderSkins(){
   });
 }
 document.getElementById('choose-hero').onclick=openSkins;
-function openSkins(){ renderSkins(); document.getElementById('skin-overlay').classList.add('show'); }
+function openSkins(){ renderSkins();showMissions(false); document.getElementById('skin-overlay').classList.add('show'); }
 function closeSkins(){ document.getElementById('skin-overlay').classList.remove('show'); }
 document.getElementById('skin-close').addEventListener('click',closeSkins);
 
@@ -422,7 +455,7 @@ function updateRadarHUD(){
 }
 function tickMagnet(){
   if(!magnetTimer)return; const mult=passivePowers.has('doubleScore')?2:1;
-  for(const c of coins){if(c.collected)continue;if(c.x===player.x||c.y===player.y){c.collected=true;burst('coin',c.x,c.y);const pts=Math.round(10*level*mult*(1+getShopEffect('coinMult')*0.5));score+=pts;achCoinTotal++;permanentCoins++;document.getElementById('score-val').textContent=score;document.getElementById('coins-val').textContent=achCoinTotal;spawnFloat('+'+pts+'\ue019',c.x,c.y);}}
+  for(const c of coins){if(c.collected)continue;if(c.x===player.x||c.y===player.y){c.collected=true;burst('coin',c.x,c.y);const pts=Math.round(10*level*mult*(1+getShopEffect('coinMult')*0.5));score+=pts;achCoinTotal++;permanentCoins++;advanceMission('cat');document.getElementById('score-val').textContent=score;document.getElementById('coins-val').textContent=achCoinTotal;spawnFloat('+'+pts+'\ue019',c.x,c.y);}}
 }
 function updateTorchBtn(){const btn=document.getElementById('torch-btn');if(!btn)return;btn.classList.toggle('visible',fogActive&&torchCharges>0);const c=document.getElementById('torch-count');if(c)c.textContent=torchCharges;}
 document.getElementById('torch-btn').addEventListener('click',()=>{
@@ -491,7 +524,7 @@ function damageBoss(blast=false){
     score+=pts; permanentCoins+=20; addXP(XP_REWARDS.boss,boss.x,boss.y);
     document.getElementById('score-val').textContent=score;
     showIG('\ue014 Chefe derrotado! +'+pts+' pts!');
-    spawnConfetti(); unlockAch('boss_kill');
+    spawnConfetti(); unlockAch('boss_kill');if(level===10)advanceMission('dragon');
     scheduleSave();
   }
 }
@@ -669,7 +702,6 @@ function initLevel(){
   startRecording();achLevelStart=frame;achMaxDanger=false;
   gameState='playing';
   showDialog(level);
-  checkSkinUnlocks();
   initDailyChallenge();
 }
 
@@ -930,15 +962,15 @@ function afterMove(){
   const mult=passivePowers.has('doubleScore')?2:1;
   const cMult=1+getShopEffect('coinMult')*.5;
   // Keys
-  for(const k of keys){if(!k.collected&&k.x===player.x&&k.y===player.y){k.collected=true;keysCollected++;burst('key',k.x,k.y);playNotes(660,990);checkDailyComplete();const pts=Math.round(50*level*mult);score+=pts;addXP(XP_REWARDS.key,player.x,player.y);document.getElementById('score-val').textContent=score;document.getElementById('key-val').textContent=keysCollected;spawnFloat('+'+pts,player.x,player.y);}}
+  for(const k of keys){if(!k.collected&&k.x===player.x&&k.y===player.y){k.collected=true;keysCollected++;advanceMission('wizard');burst('key',k.x,k.y);playNotes(660,990);checkDailyComplete();const pts=Math.round(50*level*mult);score+=pts;addXP(XP_REWARDS.key,player.x,player.y);document.getElementById('score-val').textContent=score;document.getElementById('key-val').textContent=keysCollected;spawnFloat('+'+pts,player.x,player.y);}}
   // Coins
-  for(const c of coins){if(!c.collected&&c.x===player.x&&c.y===player.y){c.collected=true;const pts=Math.round(10*level*mult*cMult);score+=pts;achCoinTotal++;permanentCoins++;_dailyCoins++;burst('coin',c.x,c.y);addXP(XP_REWARDS.coin);document.getElementById('score-val').textContent=score;document.getElementById('coins-val').textContent=achCoinTotal;spawnFloat('+'+pts,player.x,player.y);checkAchievements();checkDailyComplete();}}
+  for(const c of coins){if(!c.collected&&c.x===player.x&&c.y===player.y){c.collected=true;const pts=Math.round(10*level*mult*cMult);score+=pts;achCoinTotal++;permanentCoins++;advanceMission('cat');_dailyCoins++;burst('coin',c.x,c.y);addXP(XP_REWARDS.coin);document.getElementById('score-val').textContent=score;document.getElementById('coins-val').textContent=achCoinTotal;spawnFloat('+'+pts,player.x,player.y);checkAchievements();checkDailyComplete();}}
   // In-level items
   for(const item of inLevelItems){if(!item.collected&&item.x===player.x&&item.y===player.y){item.collected=true;addToInventory(item.powId);}}
   // Boss proximity → damage
   if(bossActive&&Math.abs(boss.x-player.x)<=1&&Math.abs(boss.y-player.y)<=1&&boss.x!==player.x){damageBoss();}
   // Portals
-  for(const p of portals){if((player.x===p.ax&&player.y===p.ay)||(player.x===p.bx&&player.y===p.by)){const tx=player.x===p.ax?p.bx:p.ax,ty=player.y===p.ay?p.by:p.ay;player.x=tx;player.y=ty;spawnFloat('\ue020+20',player.x,player.y);score+=Math.round(20*mult);document.getElementById('score-val').textContent=score;break;}}
+  for(const p of portals){if((player.x===p.ax&&player.y===p.ay)||(player.x===p.bx&&player.y===p.by)){const tx=player.x===p.ax?p.bx:p.ax,ty=player.y===p.ay?p.by:p.ay;player.x=tx;player.y=ty;advanceMission('alien');spawnFloat('\ue020+20',player.x,player.y);score+=Math.round(20*mult);document.getElementById('score-val').textContent=score;break;}}
   // Traps
   for(const tr of traps){if(!tr.hit&&player.x===tr.x&&player.y===tr.y){tr.hit=true;burst('bomb',tr.x,tr.y);const drain=35-8*talentRank(1);stamina=Math.max(0,stamina-drain);spawnFloat('-'+drain+'\ue010',player.x,player.y);_dailyNoHit=false;if(stamina<=0&&lives>1){lives--;document.getElementById('lives-val').textContent=lives;player={x:0,y:0};}}}
   checkExit();
@@ -959,7 +991,9 @@ function checkExit(){
     permanentCoins+=starCount*3;
     stopControls();gameState='win';completeStage(level,starCount);
     playNotes(523,659,784,1047);
-    saveReplay();checkAchievements();checkDailyComplete();checkSkinUnlocks();spawnConfetti();
+    saveReplay();checkAchievements();checkDailyComplete();spawnConfetti();
+    if(_dailyNoHit)advanceMission('ninja');
+    if(starCount===3)advanceMission('star');
     saveGame();
     if(level===lastStage)showOverlay('Campanha concluída!',starStr+' · +'+bonus+' pts','Ver mapa');
     else showOverlay(isGuardian(level)?'Novo mundo · '+worlds[sceneIdx+1]:'\ue02a Escapou!',starStr+'\nBônus: +'+bonus+' pts\n\nEscolha seu poder!','\ue010 Próxima fase');
@@ -968,7 +1002,7 @@ function checkExit(){
 }
 
 function flashSecret(){
-  achSecretCount++;_dailySecrets++;
+  achSecretCount++;_dailySecrets++;advanceMission('ghost');
   const el=document.getElementById('secret-flash');el.classList.add('show');setTimeout(()=>el.classList.remove('show'),1200);
   const mult=passivePowers.has('doubleScore')?2:1,pts=30*mult;
   score+=pts;document.getElementById('score-val').textContent=score;
