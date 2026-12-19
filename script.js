@@ -1087,7 +1087,7 @@ document.getElementById('config-close').addEventListener('click',()=>document.ge
 document.addEventListener('keydown',e=>{
   if(e.target.matches('input,textarea') || document.querySelector('.full-overlay.show:not(#pause-overlay)'))return;
   if(e.key==='Escape'){if(gameState==='playing')pauseGame();else if(gameState==='paused')resumeGame();return;}
-  const m={ArrowUp:N,ArrowDown:S,ArrowRight:E,ArrowLeft:W,w:N,s:S,d:E,a:W};
+  const m={arrowup:N,arrowdown:S,arrowright:E,arrowleft:W,w:N,s:S,d:E,a:W};
   const dir=m[e.key.toLowerCase()];
   if(dir){e.preventDefault();tryMove(dir);}
   if(!e.repeat && /^[123]$/.test(e.key))useSlot(Number(e.key)-1);
