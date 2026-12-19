@@ -81,7 +81,8 @@ window.addEventListener('appinstalled', () => {
 // ═══════════════════════════════════════════════════════════
 // CONSTANTS
 // ═══════════════════════════════════════════════════════════
-const COLS=13,ROWS=11,N=1,S=2,E=4,W=8;
+let ROWS=11;
+const COLS=13,N=1,S=2,E=4,W=8;
 const DX={[E]:1,[W]:-1,[N]:0,[S]:0};
 const DY={[N]:-1,[S]:1,[E]:0,[W]:0};
 const OPP={[N]:S,[S]:N,[E]:W,[W]:E};
@@ -91,7 +92,7 @@ let CELL=40,W_PX=COLS*CELL,H_PX=ROWS*CELL;
 function resizeCanvas(){
   canvas.width=window.innerWidth; canvas.height=window.innerHeight;
   const portrait=canvas.width<=canvas.height;
-  const avH=canvas.height-(portrait?246:108);
+  const avH=canvas.height-(portrait?276:108);
   const avW=canvas.width-(portrait?20:320);
   CELL=Math.max(1,Math.floor(Math.min(avW/COLS,avH/ROWS)));
   W_PX=COLS*CELL; H_PX=ROWS*CELL;
@@ -101,10 +102,10 @@ resizeCanvas(); window.addEventListener('resize',resizeCanvas);
 // ═══════════════════════════════════════════════════════════
 // CONFIG SETTINGS
 // ═══════════════════════════════════════════════════════════
-let cfg = { fogDensity: 'normal', sfx: true, ctrl: 'joystick' };
+let cfg = { fogDensity: 'normal', sfx: true, music: true, ctrl: 'joystick' };
 let audioContext;
 function enableAudio(){
-  if(!cfg.sfx || !window.AudioContext)return;
+  if((!cfg.sfx && !cfg.music) || !window.AudioContext)return;
   audioContext??=new AudioContext();
   if(audioContext.state==='suspended')audioContext.resume().catch(()=>{});
 }
@@ -407,7 +408,7 @@ function updateRadarHUD(){
 }
 function tickMagnet(){
   if(!magnetTimer)return; const mult=passivePowers.has('doubleScore')?2:1;
-  for(const c of coins){if(c.collected)continue;if(c.x===player.x||c.y===player.y){c.collected=true;const pts=Math.round(10*level*mult*(1+getShopEffect('coinMult')*0.5));score+=pts;achCoinTotal++;permanentCoins++;document.getElementById('score-val').textContent=score;document.getElementById('coins-val').textContent=achCoinTotal;spawnFloat('+'+pts+'🧲',c.x,c.y);}}
+  for(const c of coins){if(c.collected)continue;if(c.x===player.x||c.y===player.y){c.collected=true;burst('coin',c.x,c.y);const pts=Math.round(10*level*mult*(1+getShopEffect('coinMult')*0.5));score+=pts;achCoinTotal++;permanentCoins++;document.getElementById('score-val').textContent=score;document.getElementById('coins-val').textContent=achCoinTotal;spawnFloat('+'+pts+'🧲',c.x,c.y);}}
 }
 function updateTorchBtn(){const btn=document.getElementById('torch-btn');if(!btn)return;btn.classList.toggle('visible',fogActive&&torchCharges>0);const c=document.getElementById('torch-count');if(c)c.textContent=torchCharges;}
 document.getElementById('torch-btn').addEventListener('click',()=>{
@@ -551,7 +552,19 @@ function buildInLevelItems(excl){
 }
 
 function initLevel(){
+  // A orientação pode mudar durante a partida sem alterar as paredes já geradas.
+  const size=Math.max(1,Math.floor((canvas.width-20)/COLS));
+  ROWS=canvas.height>canvas.width ? Math.min(26,Math.max(11,Math.floor((canvas.height-276)/size))) : 11;
+  resizeCanvas();
+  bursts.length=0;
   genMaze();
+  // Acrescenta atalhos proporcionais à área extra das telas altas.
+  for(let i=11;i<ROWS;i++){
+    const x=Math.floor(Math.random()*(COLS-1)),y=Math.floor(Math.random()*(ROWS-1));
+    const d=Math.random()<.5?E:S;
+    grid[idx(x,y)]|=d;
+    grid[idx(x+DX[d],y+DY[d])]|=OPP[d];
+  }
   player={x:0,y:0};exit={x:COLS-1,y:ROWS-1};
   keysCollected=0;totalKeys=Math.min(1+level,3);keys=[];
   _dailyCoins=0;_dailyNoHit=true;_dailySecrets=0;_dailySpeedOk=false;
@@ -637,8 +650,9 @@ function em(x,y,sz,e){ctx.font=sz+'px serif';ctx.textAlign='center';ctx.textBase
 function getOffset(){
   const portrait=canvas.width<=canvas.height;
   const bottom=portrait?170:10;
-  const slack=canvas.height-bottom-48-H_PX;
-  return {ox:Math.floor((canvas.width-W_PX)/2),oy:48+Math.floor(slack*(portrait?.8:.75))};
+  const top=portrait?94:48;
+  const slack=canvas.height-bottom-top-H_PX;
+  return {ox:Math.floor((canvas.width-W_PX)/2),oy:top+Math.floor(slack*(portrait?.5:.75))};
 }
 function drawRadarBeam(){
   if(radarTimer<=0)return;
@@ -680,8 +694,7 @@ function draw(){
   // In-level items
   for(const item of inLevelItems){if(item.collected)continue;const def=POWERUP_DEFS[item.powId];if(!def)continue;const pulse=.7+.3*Math.sin(t*.15+item.x);ctx.save();ctx.shadowColor=def.color;ctx.shadowBlur=14*pulse;if(item.powId==='radar'||item.powId==='torch'){ctx.globalAlpha=.18*pulse;ctx.fillStyle=def.color;ctx.beginPath();ctx.arc(item.x*CELL+CELL/2,item.y*CELL+CELL/2,CELL*.75,0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;em(item.x*CELL+CELL/2,item.y*CELL+CELL/2,CELL*.68,def.icon);ctx.restore();}
   // Coins
-  const coinMult=1+getShopEffect('coinMult')*.5;
-  for(const c of coins){if(c.collected)continue;ctx.save();ctx.shadowColor='#f7c948';ctx.shadowBlur=9;const mag=magnetTimer>0&&(c.x===player.x||c.y===player.y)?1.4:1;em(c.x*CELL+CELL/2,c.y*CELL+CELL/2+Math.sin(t*.12+c.x)*2,CELL*.56*mag,'💰');ctx.restore();}
+  for(const coin of coins)if(!coin.collected)drawCoin(coin.x,coin.y);
   // Portals
   for(let i=0;i<portals.length;i++){const p=portals[i],pulse=.7+.3*Math.sin(t*.1+i);ctx.save();ctx.globalAlpha=.9;ctx.shadowColor=p.col;ctx.shadowBlur=20*pulse;em(p.ax*CELL+CELL/2,p.ay*CELL+CELL/2,CELL*.72,'🌀');em(p.bx*CELL+CELL/2,p.by*CELL+CELL/2,CELL*.72,'🌀');ctx.restore();}
   // Traps
@@ -717,6 +730,7 @@ function draw(){
     fg.addColorStop(0,'rgba(0,0,0,0)');fg.addColorStop(fp.midStop,'rgba(0,0,0,'+fp.alpha1+')');fg.addColorStop(1,'rgba(0,0,0,'+fp.alpha2+')');
     ctx.fillStyle=fg;ctx.fillRect(0,0,W_PX,H_PX);
   }
+  drawBursts();
   ctx.restore();
   drawMinimap();updateHUD();
   if(radarTimer>0)updateRadarHUD();
@@ -736,8 +750,10 @@ function updateHUD(){
 }
 function drawMinimap(){
   const mc=document.getElementById('minimap');if(!mc||!grid||!grid.length)return;
-  const mx=mc.getContext('2d'),mw=mc.width,mh=mc.height,cs=mw/COLS;
+  const mx=mc.getContext('2d'),mw=mc.width,mh=mc.height,cs=Math.min(mw/COLS,mh/ROWS);
+  mx.setTransform(1,0,0,1,0,0);
   mx.fillStyle='#060a14';mx.fillRect(0,0,mw,mh);
+  mx.translate((mw-COLS*cs)/2,(mh-ROWS*cs)/2);
   for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){const g=grid[idx(x,y)];mx.strokeStyle='rgba(90,63,160,0.7)';mx.lineWidth=.5;if(!(g&N)){mx.beginPath();mx.moveTo(x*cs,y*cs);mx.lineTo((x+1)*cs,y*cs);mx.stroke();}if(!(g&S)){mx.beginPath();mx.moveTo(x*cs,(y+1)*cs);mx.lineTo((x+1)*cs,(y+1)*cs);mx.stroke();}if(!(g&E)){mx.beginPath();mx.moveTo((x+1)*cs,y*cs);mx.lineTo((x+1)*cs,(y+1)*cs);mx.stroke();}if(!(g&W)){mx.beginPath();mx.moveTo(x*cs,y*cs);mx.lineTo(x*cs,(y+1)*cs);mx.stroke();}}
   for(const k of keys){if(!k.collected){mx.fillStyle='#f7c948';mx.beginPath();mx.arc((k.x+.5)*cs,(k.y+.5)*cs,1.5,0,Math.PI*2);mx.fill();}}
   mx.fillStyle='#22c55e';mx.beginPath();mx.arc((exit.x+.5)*cs,(exit.y+.5)*cs,2,0,Math.PI*2);mx.fill();
@@ -764,6 +780,7 @@ function gameLoop(now=performance.now()){
     }
     draw();
   }else pendingMs=0;
+  syncMusic();
   lastTime=now;
   requestAnimationFrame(gameLoop);
 }
@@ -860,9 +877,9 @@ function afterMove(){
   const mult=passivePowers.has('doubleScore')?2:1;
   const cMult=1+getShopEffect('coinMult')*.5;
   // Keys
-  for(const k of keys){if(!k.collected&&k.x===player.x&&k.y===player.y){k.collected=true;keysCollected++;playNotes(660,990);checkDailyComplete();const pts=Math.round(50*level*mult);score+=pts;addXP(XP_REWARDS.key,player.x,player.y);document.getElementById('score-val').textContent=score;document.getElementById('key-val').textContent=keysCollected;spawnFloat('+'+pts,player.x,player.y);}}
+  for(const k of keys){if(!k.collected&&k.x===player.x&&k.y===player.y){k.collected=true;keysCollected++;burst('key',k.x,k.y);playNotes(660,990);checkDailyComplete();const pts=Math.round(50*level*mult);score+=pts;addXP(XP_REWARDS.key,player.x,player.y);document.getElementById('score-val').textContent=score;document.getElementById('key-val').textContent=keysCollected;spawnFloat('+'+pts,player.x,player.y);}}
   // Coins
-  for(const c of coins){if(!c.collected&&c.x===player.x&&c.y===player.y){c.collected=true;const pts=Math.round(10*level*mult*cMult);score+=pts;achCoinTotal++;permanentCoins++;_dailyCoins++;playNotes(880);addXP(XP_REWARDS.coin);document.getElementById('score-val').textContent=score;document.getElementById('coins-val').textContent=achCoinTotal;spawnFloat('+'+pts,player.x,player.y);checkAchievements();checkDailyComplete();}}
+  for(const c of coins){if(!c.collected&&c.x===player.x&&c.y===player.y){c.collected=true;const pts=Math.round(10*level*mult*cMult);score+=pts;achCoinTotal++;permanentCoins++;_dailyCoins++;burst('coin',c.x,c.y);addXP(XP_REWARDS.coin);document.getElementById('score-val').textContent=score;document.getElementById('coins-val').textContent=achCoinTotal;spawnFloat('+'+pts,player.x,player.y);checkAchievements();checkDailyComplete();}}
   // In-level items
   for(const item of inLevelItems){if(!item.collected&&item.x===player.x&&item.y===player.y){item.collected=true;addToInventory(item.powId);}}
   // Boss proximity → damage
@@ -870,7 +887,7 @@ function afterMove(){
   // Portals
   for(const p of portals){if((player.x===p.ax&&player.y===p.ay)||(player.x===p.bx&&player.y===p.by)){const tx=player.x===p.ax?p.bx:p.ax,ty=player.y===p.ay?p.by:p.ay;player.x=tx;player.y=ty;spawnFloat('🌀+20',player.x,player.y);score+=Math.round(20*mult);document.getElementById('score-val').textContent=score;break;}}
   // Traps
-  for(const tr of traps){if(!tr.hit&&player.x===tr.x&&player.y===tr.y){tr.hit=true;stamina=Math.max(0,stamina-35);spawnFloat('-35⚡',player.x,player.y);const fl=document.createElement('div');fl.className='trap-flash';document.body.appendChild(fl);setTimeout(()=>{if(fl.parentNode)fl.remove();},450);_dailyNoHit=false;if(stamina<=0&&lives>1){lives--;document.getElementById('lives-val').textContent=lives;player={x:0,y:0};}}}
+  for(const tr of traps){if(!tr.hit&&player.x===tr.x&&player.y===tr.y){tr.hit=true;burst('bomb',tr.x,tr.y);stamina=Math.max(0,stamina-35);spawnFloat('-35⚡',player.x,player.y);_dailyNoHit=false;if(stamina<=0&&lives>1){lives--;document.getElementById('lives-val').textContent=lives;player={x:0,y:0};}}}
   // Win
   if(player.x===exit.x&&player.y===exit.y&&keysCollected>=totalKeys){
     const elapsed=(frame-achLevelStart)/60;
@@ -941,7 +958,7 @@ document.getElementById('dialog-close-btn').addEventListener('click',closeDialog
 // ═══════════════════════════════════════════════════════════
 // PAUSE
 // ═══════════════════════════════════════════════════════════
-function pauseGame(){if(gameState!=='playing')return;stopControls();gameState='paused';document.getElementById('pause-overlay').classList.add('show');}
+function pauseGame(){if(gameState!=='playing')return;stopControls();gameState='paused';syncMusic();document.getElementById('pause-overlay').classList.add('show');}
 function resumeGame(){if(gameState!=='paused')return;gameState='playing';document.getElementById('pause-overlay').classList.remove('show');}
 function quitToMenu(){document.getElementById('pause-overlay').classList.remove('show');saveGame();gameState='intro';showOverlay('🧳 Labirinto<br>Mágico!','Pegue as chaves 🔑 e corra para a porta 🚪\nO fantasminha vai te pegar! 👻','▶ Jogar!');}
 document.getElementById('btn-resume').addEventListener('click',resumeGame);
@@ -1074,6 +1091,7 @@ for(const mode of ['joystick','dpad']){
 }
 document.getElementById('config-save').addEventListener('click',()=>{
   applyControl(ctrlMode);
+  cfg.music=document.getElementById('cfg-music').checked;
   const fog=document.querySelector('input[name="fog"]:checked');if(fog)cfg.fogDensity=fog.value;
   const sfxEl=document.getElementById('cfg-sfx');if(sfxEl)cfg.sfx=sfxEl.checked;
   saveCfg();
@@ -1082,6 +1100,7 @@ document.getElementById('config-save').addEventListener('click',()=>{
 });
 document.getElementById('config-btn').addEventListener('click',()=>{
   selectControl(cfg.ctrl);
+  document.getElementById('cfg-music').checked=cfg.music;
   const fogEl=document.querySelector('input[name="fog"][value="'+cfg.fogDensity+'"]');if(fogEl)fogEl.checked=true;
   const sfxEl=document.getElementById('cfg-sfx');if(sfxEl)sfxEl.checked=cfg.sfx;
   document.getElementById('config-overlay').classList.toggle('show');
