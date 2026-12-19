@@ -66,16 +66,7 @@ function paintLandscape(c,w,h,horizon){
     c.fill('evenodd');
     c.shadowBlur=0;
   }
-  if(style==='ocean'){
-    for(let x=0;x<w;x+=100){
-      shape('#bcffff24',x,48,x+25,48,x-60,h,x-210,h);
-    }
-    for(let i=0;i<16;i++){
-      const x=w*random(),y=55+random()*unit*.63;
-      shape('#00345499',x,y,x+15,y-4,x+23,y,x+15,y+4);
-      shape('#00345499',x+16,y,x+27,y-5,x+27,y+5);
-    }
-  }
+  if(style==='ocean')return paintReef(c,w,h,base,unit,random);
   for(let layer=0;layer<3;layer++){
     const color=[far,near,scene.bg][layer];
     const bottom=base+unit*(layer*.22);
@@ -110,4 +101,155 @@ function paintLandscape(c,w,h,horizon){
   const fade=c.createLinearGradient(0,base,0,h);
   fade.addColorStop(0,'#00000000');fade.addColorStop(1,scene.bg);
   c.fillStyle=fade;c.fillRect(0,base,w,h);
+}
+
+// Piso, paredes e pilares são pintados uma vez por labirinto e escala.
+const terrain=document.createElement('canvas');
+let terrainGrid,terrainScene;
+function drawTerrain(){
+  const pad=Math.ceil(CELL*.4);
+  if(terrainGrid!==grid || terrainScene!==scene || terrain.width!==W_PX+2*pad){
+    terrain.width=W_PX+2*pad;
+    terrain.height=H_PX+2*pad;
+    const c=terrain.getContext('2d');
+    c.translate(pad,pad);
+    c.scale(CELL/32,CELL/32);
+    buildTerrain(c);
+    terrainGrid=grid;
+    terrainScene=scene;
+  }
+  ctx.drawImage(terrain,-pad,-pad);
+}
+
+function buildTerrain(c){
+  // Caminho, borda, frente, topo, luz, detalhe.
+  const [ground,edge,face,top,rim,gem]={
+    forest:['#355739','#102721','#396643','#72ac47','#c8e775','#ffcb53'],
+    cave:['#493131','#241623','#784537','#bf8158','#f7bd7d','#ffbf47'],
+    ocean:['#135573','#082139','#1e5c75','#47a7ae','#a0f3da','#ff977b'],
+    volcano:['#4e2726','#230f1c','#832e27','#b65436','#ff9951','#ffda54'],
+    ice:['#285581','#102b52','#407bb0','#7ec4e4','#edffff','#cdfaff'],
+    night:['#382c56','#170e30','#513385','#8862b3','#d9acf9','#ffd36d']
+  }[scene.style];
+  let seed=713;
+  const rand=()=> (seed=seed*16807%2147483647)/2147483647;
+  function box(x,y,w,h,color,r=0){
+    c.fillStyle=color;
+    c.beginPath();
+    c.roundRect(x,y,w,h,r);
+    c.fill();
+  }
+  box(0,0,COLS*32,ROWS*32,ground);
+  const blocks=[];
+  for(let y=0;y<=ROWS;y++)for(let x=0;x<=COLS;x++){
+    const u=x*32,v=y*32;
+    if(x<COLS && y<ROWS){
+      box(u,v,32,32,'#00000012');
+      box(u+1,v+1,31,31,rand()<.5?'#ffffff0b':'#ffffff15',4);
+      for(let k=0;k<10;k++){
+        const a=u+4+rand()*23,b=v+4+rand()*23;
+        box(a,b,2+rand()*2,1.5,'#00000030',.7);
+        box(a,b+1.5,2,1,'#ffffff22');
+      }
+    }
+    // Cada aresta fechada corresponde à mesma barreira usada por canMove.
+    if(x<COLS && (y===ROWS || !canMove(x,y,N)))blocks.push([u+6,v-4,20,8]);
+    if(y<ROWS && (x===COLS || !canMove(x,y,W)))blocks.push([u-4,v+6,8,20]);
+    blocks.push([u-6,v-6,12,12]);
+  }
+  for(const [x,y,w,h] of blocks)box(x-1,y,w+4,h+6,'#03091765',2);
+  for(const [x,y,w,h] of blocks){
+    const pillar=w===h;
+    const z=pillar?4:3;
+    box(x-.6,y-z-.6,w+1.2,h+z+1.8,edge,2);
+    box(x+.6,y-z,w-1.2,h+z,face,1.5);
+    box(x+.5,y-z,w-1,h,top,1.5);
+    box(x+1,y-z,w-2,1.5,rim,1);
+    box(x+.6,y-z+1,1,h-2,'#ffffff52');
+    box(x+w-2,y-z+1,1,h-1,'#00000033');
+    box(x+2,y-z+h-1,w-4,1,'#00000038');
+    if(pillar){
+      box(x+2.5,y-z+2.5,7,7,'#00000026',1);
+      box(x+3,y-z+3.5,6,5,top,1);
+      if(rand()<.16){
+        c.save();
+        c.translate(x+6,y-z+6);
+        c.rotate(Math.PI/4);
+        box(-2.5,-2.5,5,5,edge,1);
+        box(-2,-2,4,4,gem,1);
+        box(-2,-2,3,1,'#fff9');
+        c.restore();
+      }
+    }else{
+      for(let i=0;i<3;i++)box(x+2+rand()*(w-5),y-z+2+rand()*(h-4),1.6,1,'#00000030');
+      if(scene.style==='forest' && rand()<.48){
+        for(let i=0;i<5;i++)box(x+rand()*(w-3),y-z+rand()*(h-2),4,3,i%2?rim:'#47843a',1);
+      }
+    }
+  }
+}
+
+// Recife em planos de profundidade, com corais ramificados e algas.
+function paintReef(c,w,h,base,unit,random){
+  const water=c.createLinearGradient(0,48,0,base);
+  water.addColorStop(0,'#55dcd7');
+  water.addColorStop(.35,'#148ea6');
+  water.addColorStop(1,'#052644');
+  c.fillStyle=water;
+  c.fillRect(0,48,w,h);
+  for(let i=0;i<18;i++){
+    const x=random()*w*1.4;
+    const ray=c.createLinearGradient(x,48,x,base);
+    ray.addColorStop(0,'#daffff40');
+    ray.addColorStop(1,'#daffff00');
+    c.fillStyle=ray;
+    c.beginPath();
+    c.moveTo(x,48);c.lineTo(x+random()*24,48);
+    c.lineTo(x-unit*.35,base);c.lineTo(x-unit*.75,base);
+    c.fill();
+  }
+  for(let i=0;i<14;i++){
+    c.save();
+    c.translate(w*(.18+random()*.68),48+unit*(.15+random()*.4));
+    const size=.4+random()*.65;
+    c.scale(size,size);
+    c.fillStyle='#03415eae';
+    c.beginPath();c.ellipse(0,0,10,4.5,0,0,Math.PI*2);c.fill();
+    c.beginPath();c.moveTo(7,0);c.lineTo(15,-5);c.lineTo(15,5);c.fill();
+    c.fillStyle='#9fedea';c.fillRect(-7,-1,1.5,1.5);
+    c.restore();
+  }
+  function coral(length,depth){
+    c.lineWidth=depth*1.4;
+    c.beginPath();c.moveTo(0,0);c.lineTo(0,-length);c.stroke();
+    if(depth===1)return;
+    for(const sign of [-1,1]){
+      c.save();c.translate(0,-length*(.65+random()*.35));
+      c.rotate(sign*(.32+random()*.52));
+      coral(length*.72,depth-1);
+      c.restore();
+    }
+  }
+  c.lineCap='round';
+  for(let layer=0;layer<3;layer++){
+    const tone=['#116080','#073954','#051d35'][layer];
+    for(let x=0;x<w+40;x+=28){
+      const fringe=Math.abs(x/w-.5)*2;
+      const y=base-unit*(.05+random()*.18+fringe*.22-layer*.12);
+      c.fillStyle=tone;
+      c.beginPath();c.ellipse(x,y+36,38,44,0,0,Math.PI*2);c.fill();
+      c.fillRect(x-25,y+35,50,h);
+      if(random()<.45){
+        c.save();c.translate(x,y);
+        c.strokeStyle=tone;coral(unit*(.04+random()*.08),4);c.restore();
+      }
+    }
+  }
+  for(const [x,color,k] of [[.06,'#df6a75',.16],[.23,'#27bead',.08],[.74,'#ffac64',.08],[.96,'#f47b83',.14]]){
+    c.save();c.translate(x*w,base);c.strokeStyle=color;
+    coral(unit*k,5);c.restore();
+  }
+  const abyss=c.createLinearGradient(0,base,0,h);
+  abyss.addColorStop(0,'#052339');abyss.addColorStop(1,'#010914');
+  c.fillStyle=abyss;c.fillRect(0,base,w,h);
 }
