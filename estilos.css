@@ -860,3 +860,24 @@ body .ov-title{letter-spacing:0;text-shadow:0 3px #a34c20,0 6px #391929,3px 6px 
   #arsenal #trigger{flex-basis:100%}
   #minimap{display:none}
 }
+
+.home #routes{display:flex;order:5;width:var(--panel);gap:9px}
+#game-overlay.home #routes .open-map{width:auto;flex:1;font-size:clamp(14px,4vw,18px)}
+#open-modes,#modes button{background:#292040;border:2px solid #ab82dc;color:#f6e9ff;font-size:16px;cursor:pointer;padding:10px 16px}
+#open-modes{box-shadow:0 3px #130c20}
+#modes{width:min(94vw,410px);margin:auto;background:#150f29;color:#fff5dc;padding:20px 16px;border:3px solid #ffcc77;overflow:auto;max-height:92dvh;text-align:center}
+#modes::backdrop{background:#09081bdd}
+#modes #close-modes{position:absolute;right:8px;top:8px;padding:7px 11px}
+#modes h2{color:#ffce71;font-size:23px}
+#modes p{margin:9px auto 14px}
+#modes button:not(#close-modes){display:flex;align-items:center;gap:14px;margin-top:10px;width:100%;text-align:left;font-size:14px;line-height:1.35}
+#modes strong,#modes small{display:block;color:#ffda93;font-size:18px}
+#modes small{font-size:13px;color:#98ebdb;margin-top:5px}
+#modes .pixel-icon{width:46px;height:46px}
+#mode-status{display:none}
+body[data-challenge] #mode-status{display:block;position:fixed;top:53px;left:50%;transform:translateX(-50%);z-index:45;color:#ffe3a2;background:#1c0e29;border:1px solid #efad62;padding:5px 9px;font-size:14px;white-space:nowrap}
+body[data-challenge] :is(#stars-hud,#pause-overlay .open-map,#btn-pause-replay,#daily-banner),
+body[data-challenge]:not([data-challenge=clock]) .hstat:has(#key-val){display:none}
+@media(orientation:landscape) and (max-height:650px){.home #routes{grid-area:4/2}#open-modes{padding:6px}}
+body[data-challenge] .hbadge:has(#lvl-val){display:none}
+.home #routes .open-map{order:0}

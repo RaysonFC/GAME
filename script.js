@@ -145,7 +145,7 @@ let saveTimer=null;
 function saveGame(){
   try{
     localStorage.setItem(SAVE_KEY,JSON.stringify({
-      level:campaign.unlocked,campaign,score,lives,achCoinTotal,achState,achSecretCount,achPerfectStreak,
+      level:campaign.unlocked,campaign,score:run?.score??score,lives:run?.lives??lives,achCoinTotal,achState,achSecretCount,achPerfectStreak,
       xp,training,shopUpgrades,purchasedHeroes:unlockedSkins,activeSkin,permanentCoins,
       ranking:getRanking(), ts:Date.now()
     }));
@@ -172,7 +172,7 @@ function scheduleSave(){ clearTimeout(saveTimer); saveTimer=setTimeout(saveGame,
 // ═══════════════════════════════════════════════════════════
 let xp=0;
 const XP_REWARDS={ key:15, coin:5, secret:10, levelComplete:50, boss:120, daily:80 };
-function addXP(amt,wx,wy){
+function addXP(amt,wx,wy){if(run)return;
   xp+=amt;trainHero(amt);updateXPBar();
   if(wx!==undefined){ spawnXPFloat('+'+amt+'XP',wx,wy); }
 }
@@ -360,7 +360,7 @@ const DAILY_CHALLENGES=[
 let _dailyCoins=0,_dailyNoHit=true,_dailySecrets=0,_dailySpeedOk=false;
 let dailyDone=false, currentDaily=null;
 
-function initDailyChallenge(){
+function initDailyChallenge(){if(run)return;
   try{
     const today=new Date().toDateString();
     const saved=JSON.parse(localStorage.getItem('lm_daily')||'{}');
@@ -371,7 +371,7 @@ function initDailyChallenge(){
     if(el&&currentDaily&&!dailyDone){ el.textContent='\ue020 Desafio: '+currentDaily.txt; el.classList.add('visible'); setTimeout(()=>el.classList.remove('visible'),5000); }
   }catch{}
 }
-function checkDailyComplete(){
+function checkDailyComplete(){if(run)return;
   if(!currentDaily||dailyDone) return;
   if(currentDaily.check()){
     dailyDone=true;
@@ -718,7 +718,7 @@ function initLevel(){
 
   startRecording();achLevelStart=frame;achMaxDanger=false;
   gameState='playing';
-  showDialog(level);
+  if(!run)showDialog(level);
   initDailyChallenge();
 }
 
@@ -782,7 +782,8 @@ function draw(){
   if(radarTimer>0){ctx.save();ctx.globalAlpha=.12+.08*Math.sin(t*.2);ctx.strokeStyle='#ef4444';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(ppx,ppy,CELL*.8*(0.9+0.1*Math.sin(t*.1)),0,Math.PI*2);ctx.stroke();ctx.restore();}
   drawHero(ppx,ppy,phase);
   drawRadarBeam(ppx,ppy);
-  if(!bossActive){
+  if(run&&run.id!=='clock')drawChallenge();
+  else if(!bossActive){
     const resident=nearestEnemy();
     if(resident)drawCreature(residents[scene.style].icon,resident,.81,scene.glow);
   }
@@ -833,7 +834,7 @@ function drawMinimap(){
   mx.translate((mw-COLS*cs)/2,(mh-ROWS*cs)/2);
   for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){const g=grid[idx(x,y)];mx.strokeStyle='rgba(90,63,160,0.7)';mx.lineWidth=.5;if(!(g&N)){mx.beginPath();mx.moveTo(x*cs,y*cs);mx.lineTo((x+1)*cs,y*cs);mx.stroke();}if(!(g&S)){mx.beginPath();mx.moveTo(x*cs,(y+1)*cs);mx.lineTo((x+1)*cs,(y+1)*cs);mx.stroke();}if(!(g&E)){mx.beginPath();mx.moveTo((x+1)*cs,y*cs);mx.lineTo((x+1)*cs,(y+1)*cs);mx.stroke();}if(!(g&W)){mx.beginPath();mx.moveTo(x*cs,y*cs);mx.lineTo(x*cs,(y+1)*cs);mx.stroke();}}
   for(const k of keys){if(!k.collected){mx.fillStyle='#f7c948';mx.beginPath();mx.arc((k.x+.5)*cs,(k.y+.5)*cs,1.5,0,Math.PI*2);mx.fill();}}
-  mx.fillStyle='#22c55e';mx.beginPath();mx.arc((exit.x+.5)*cs,(exit.y+.5)*cs,2,0,Math.PI*2);mx.fill();
+  if(!run||run.id==='clock'){mx.fillStyle='#22c55e';mx.beginPath();mx.arc((exit.x+.5)*cs,(exit.y+.5)*cs,2,0,Math.PI*2);mx.fill();}
   if(monster.x>=0){mx.fillStyle='#ef4444';mx.beginPath();mx.arc((monster.x+.5)*cs,(monster.y+.5)*cs,2,0,Math.PI*2);mx.fill();}
   if(monster2Active&&monster2.x>=0){mx.fillStyle='#f97316';mx.beginPath();mx.arc((monster2.x+.5)*cs,(monster2.y+.5)*cs,2,0,Math.PI*2);mx.fill();}
   if(bossActive){mx.fillStyle='#ff0066';mx.beginPath();mx.arc((boss.x+.5)*cs,(boss.y+.5)*cs,3,0,Math.PI*2);mx.fill();}
@@ -863,18 +864,23 @@ function gameLoop(now=performance.now()){
 }
 function tickGame(){
     frame++;
+    if(run){
+      tickChallenge();
+      if(gameState!=='playing')return;
+    }
     if(heldDirection && frame>=nextMoveFrame)stepHeldDirection();
     if(gameState!=='playing')return;
     updateAbility();
     stamina=Math.min(100,stamina+.15+getShopEffect('staminaRegen')*.08);
-    if(frame%2===0){
+    if(!run&&frame%2===0){
       const target=nearestEnemy();
       recordingMoves.push({px:player.x,py:player.y,mx:target?.x??-1,my:target?.y??-1,skin:activeSkin});
     }
     tickPowerTimers();tickMagnet();tickCombat();tickFireballs();
     if(!bossActive)checkExit();
     if(gameState!=='playing')return;
-    tickAttacks();
+    if(run?.id!=='arena')tickAttacks();
+    if(run?.id==='arena'&&run.hp<=0)return endChallenge(true);
     if(gameState!=='playing')return;
 
     for(const enemy of enemies()){
@@ -885,7 +891,7 @@ function tickGame(){
       if(enemy.moveTicks<interval)continue;
       enemy.moveTicks=0;
       moveEnemy(enemy);
-      if(sameCell(enemy,player))hitPlayer();
+      if(run?.id!=='arena'&&sameCell(enemy,player))hitPlayer();
     }
     if(frame%1800===0)saveGame();
 
@@ -911,6 +917,7 @@ function hitPlayer(){
   }
   lives--;document.getElementById('lives-val').textContent=lives;scheduleSave();
   const fl=document.createElement('div');fl.className='hit-flash';document.body.appendChild(fl);setTimeout(()=>{if(fl.parentNode)fl.remove();},350);
+  if(lives<=0&&run)return endChallenge(false);
   if(lives<=0){saveReplay();stopControls();gameState='dead';showOverlay('\ue006 Game Over!','Suas vidas acabaram!','\ue02a Tentar de Novo');}
   else{player={x:0,y:0};repelEnemy();showIG('\ue00f Restam: '+lives);}
 }
@@ -921,6 +928,20 @@ function hitPlayer(){
 function tryMove(dir){
   if(gameState!=='playing')return;
   if(wallSkill==='nox')return shadowJump(dir);
+  if(run&&run.id!=='clock'&&wallSkill){
+    const x=player.x+DX[dir],y=player.y+DY[dir];
+    if(grid[idx(x,y)]===0&&x>0&&x<COLS-1&&y>0&&y<ROWS-1){
+      if(wallSkill==='tico'){
+        grid[idx(player.x,player.y)]|=dir;
+        grid[idx(x,y)]=dir|OPP[dir];
+        grid[idx(x+DX[dir],y+DY[dir])]|=OPP[dir];
+        terrainGrid=null;
+      }
+      wallSkill=null;stride=null;
+      player={x:x+DX[dir],y:y+DY[dir]};
+      spendSkill(currentHero());afterMove();return;
+    }
+  }
   const nx=player.x+DX[dir],ny=player.y+DY[dir];
   if(nx>=0&&nx<COLS&&ny>=0&&ny<ROWS&&blocked(nx,ny)){
     if(canMove(player.x,player.y,dir)||wallSkill)showIG('Use Bomba para abrir a passagem');
@@ -961,6 +982,10 @@ function afterMove(){
 function checkExit(){
   if(gameState!=='playing')return;
   if(player.x===exit.x&&player.y===exit.y&&keysCollected>=totalKeys){
+    if(run){
+      if(run.id==='clock')endChallenge(true);
+      return;
+    }
     if(bossActive){showIG('Derrote '+guardians[sceneIdx][0]+' para sair!');return;}
     if(secretRun){
       const prize=campaign.caches[sceneIdx]===2?0:25;
@@ -1067,7 +1092,7 @@ document.getElementById('dialog-close-btn').addEventListener('click',closeDialog
 // ═══════════════════════════════════════════════════════════
 function pauseGame(){if(gameState!=='playing')return;stopControls();gameState='paused';syncMusic();document.getElementById('pause-overlay').classList.add('show');}
 function resumeGame(){if(gameState!=='paused')return;gameState='playing';document.getElementById('pause-overlay').classList.remove('show');}
-function quitToMenu(){secretRun=false;document.getElementById('pause-overlay').classList.remove('show');saveGame();gameState='intro';showOverlay('Labirinto<br>Mágico!','Colete as chaves e encontre a saída.\nCada cenário tem seu próprio adversário.','\ue02c Jogar!');}
+function quitToMenu(){leaveChallenge();secretRun=false;document.getElementById('pause-overlay').classList.remove('show');saveGame();gameState='intro';showOverlay('Labirinto<br>Mágico!','Colete as chaves e encontre a saída.\nCada cenário tem seu próprio adversário.','\ue02c Jogar!');}
 document.getElementById('btn-resume').addEventListener('click',resumeGame);
 document.getElementById('btn-quit').addEventListener('click',quitToMenu);
 
@@ -1132,8 +1157,8 @@ const ACHIEVEMENTS=[
 let achState={};
 function loadAch(){try{achState=JSON.parse(localStorage.getItem('lm_ach')||'{}');}catch{achState={};}}
 function saveAch(){try{localStorage.setItem('lm_ach',JSON.stringify(achState));}catch{}}
-function unlockAch(id){if(achState[id])return;achState[id]=true;saveAch();const a=ACHIEVEMENTS.find(x=>x.id===id);if(!a)return;const pop=document.getElementById('ach-popup');pop.innerHTML='\ue014 '+a.name+'!';pop.classList.add('pop');setTimeout(()=>pop.classList.remove('pop'),3000);renderAchievements();}
-function checkAchievements(){
+function unlockAch(id){if(run)return;if(achState[id])return;achState[id]=true;saveAch();const a=ACHIEVEMENTS.find(x=>x.id===id);if(!a)return;const pop=document.getElementById('ach-popup');pop.innerHTML='\ue014 '+a.name+'!';pop.classList.add('pop');setTimeout(()=>pop.classList.remove('pop'),3000);renderAchievements();}
+function checkAchievements(){if(run)return;
   if(gameState==='win')unlockAch('first_win');
   if(level>=5)unlockAch('level5');if(level>=10)unlockAch('level10');
   if(score>=1000)unlockAch('score1000');if(score>=5000)unlockAch('score5000');

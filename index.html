@@ -145,7 +145,7 @@
   </div>
   <button id="choose-hero"></button>
   <button class="ov-btn" id="ov-btn">&#57388; Jogar!</button>
-  <button class="open-map">Mapa da aventura</button>
+  <div id="routes"><button class="open-map">Mapa da aventura</button><button id="open-modes" class="home-only">Modos</button></div>
   <nav class="home-only home-nav" aria-label="Atalhos">
     <button data-shortcut="skins-btn"><i id="home-face"></i>Heróis</button>
     <button data-shortcut="shop-btn"><i>&#57363;</i>Loja</button>
@@ -286,6 +286,9 @@
 </dialog>
 <dialog id="training" aria-label="Evolução do herói"><button id="training-close" aria-label="Fechar">✕</button><div id="training-body"></div></dialog>
 <script src="progression.js"></script>
+<dialog id="modes" aria-label="Modos de jogo"></dialog>
+<div id="mode-status"></div>
+<script src="modes.js"></script>
 <script src="script.js"></script>
 </body>
 </html>

@@ -266,6 +266,37 @@ def test_combat():
           element=1;monster={x:1,y:0};plantBomb();trigger.click();advance(6);
           if(!freezeActive||freezeTimer!==180||monster.x<0)throw Error('Gelo');
         }""")
+        page.evaluate("""()=>{
+          activeSkin='fairy';lives=2;score=345;level=33;
+          const campaignBefore=JSON.stringify(campaign);
+          startChallenge('clock');
+          if(totalKeys!==3)throw Error('Chaves');
+          frame+=5400;tickGame();
+          if(gameState!=='result'||recordFor('clock'))throw Error('Tempo esgotado');
+          startChallenge('clock');
+          frame+=450;player={...exit};keysCollected=3;checkExit();
+          if(recordFor('clock')!==450)throw Error('Recorde');
+          startChallenge('survival');
+          for(let i=0;i<4;i++){
+            for(const e of enemies())blastCell(e.x,e.y,{element:0});
+            tickChallenge();
+          }
+          if(enemies().length!==3)throw Error('Ondas');
+          lives=1;invulnerableUntil=0;hitPlayer();
+          if(recordFor('survival')!==4)throw Error('Sobrevivência');
+          startChallenge('arena');
+          monster={x:2,y:0};frame+=120;tickChallenge();
+          if(!run.mine)throw Error('Bomba rival');
+          frame+=72;tickChallenge();
+          if(lives!==2)throw Error('Dano');
+          for(let i=0;i<3;i++){
+            frame+=80;blastCell(monster.x,monster.y,{element:0});tickChallenge();
+          }
+          if(!recordFor('arena'))throw Error('Vitória');
+          document.getElementById('exit-mode').click();
+          if(run||score!==345||level!==33||lives!==2||JSON.stringify(campaign)!==campaignBefore)
+            throw Error('Campanha alterada');
+        }""")
         browser.close()
         server.shutdown()
 

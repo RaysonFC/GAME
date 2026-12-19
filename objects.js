@@ -40,7 +40,7 @@ function drawObject(index,x,y,scale,{lift=0,glow,turn=0,width=1,alpha=1}={}){
 }
 function drawPickups(){
   const open=keysCollected>=totalKeys&&!bossActive;
-  drawObject(open?9:8,exit.x,exit.y,.85,{glow:open?'#60ffb9':null});
+  if(!run||run.id==='clock')drawObject(open?9:8,exit.x,exit.y,.85,{glow:open?'#60ffb9':null});
   for(const k of keys){
     if(k.collected)continue;
     const lift=2+Math.sin(frame*.085+k.x)*2;

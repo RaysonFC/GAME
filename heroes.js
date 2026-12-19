@@ -133,7 +133,7 @@ function shadowJump(dir){
   for(let i=1;i<=skillStats(h).amount;i++){
     const x=player.x+i*DX[dir],y=player.y+i*DY[dir];
     if(x<0||x>=COLS||y<0||y>=ROWS)break;
-    if(!blocked(x,y)&&!traps.some(t=>!t.hit&&t.x===x&&t.y===y))target={x,y};
+    if((!run||run.id==="clock"||grid[idx(x,y)])&&!blocked(x,y)&&!traps.some(t=>!t.hit&&t.x===x&&t.y===y))target={x,y};
   }
   if(!target)return showIG('Sem espaço para pousar. Escolha outra direção.');
   wallSkill=null;stride=null;facing=dir;

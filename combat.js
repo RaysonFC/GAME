@@ -162,6 +162,15 @@ function blastCell(x,y,source){
   }
   for(const enemy of enemies()){
     if(enemy.x!==x||enemy.y!==y)continue;
+    if(run?.id==='arena'){
+      if(frame>=run.shield){
+        run.hp--;run.shield=frame+72;
+        burst('magic',x,y);playNotes(330,165);
+        if(source.element===1){freezeActive=true;freezeTimer=180;}
+        refreshMode();
+      }
+      continue;
+    }
     if(source.element===1){
       freezeActive=true;freezeTimer=Math.max(freezeTimer,180);
       if(enemy!==boss)continue;
