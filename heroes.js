@@ -2,11 +2,20 @@
 const heroes=[
   ['fairy','Luma','Voo','Atravesse uma parede com a próxima direção.', '#83ffbb',784],
   ['tico','Tico','Escavar','Abra uma passagem permanente na próxima parede.', '#ffc258',294],
-  ['nori','Nori','Bolha','Bloqueie um ataque inimigo.', '#ff92cd',587],
-  ['brasa','Brasa','Chama','Dispare pelos corredores, afastando inimigos e ferindo o chefe.', '#ff8648',196],
-  ['neve','Neve','Gelo','Congele os inimigos por quatro segundos.', '#8fdaff',988],
-  ['nox','Nox','Sombra','Atravesse inimigos sem sofrer dano por cinco segundos.', '#c28bff',392]
+  ['nori','Nori','Bolha','Absorva ataques sem perder vida.', '#ff92cd',587],
+  ['brasa','Brasa','Chama','Lance fogo pelos corredores e detone bombas do mapa.', '#ff8648',196],
+  ['neve','Neve','Gelo','Imobilize os inimigos.', '#8fdaff',988],
+  ['nox','Nox','Salto','Escolha uma direção para saltar paredes e ficar invisível por 5 s.', '#c28bff',392]
 ].map(([id,name,skill,req,color,pitch],slot)=>({id,name,skill,req,color,pitch,slot}));
+function skillRank(h){return getShopLevel('skill_'+h.id);}
+function skillStats(h,rank=skillRank(h)){
+  const cooldown=12-(h.slot<2?2:1)*rank;
+  const amount=[1,1,1+rank,5+rank,4+rank,3+rank][h.slot];
+  const detail=['Passagem temporária','Passagem permanente',
+    amount+(amount===1?' defesa':' defesas'),'Alcance de '+amount+' casas',
+    'Gelo por '+amount+' s','Salto de até '+amount+' casas'][h.slot];
+  return {cooldown,amount,summary:detail+' · recarga '+cooldown+' s'};
+}
 const atlas=new Image();
 atlas.src='heroes.png';
 const ability=document.getElementById('hero-ability');
@@ -22,9 +31,10 @@ function syncHero(){
   document.getElementById('choose-hero').innerHTML=(h?portrait(h):getPlayerGlyph())+name+' · Trocar';
   document.getElementById('dialog-speaker').textContent=name;
   ability.hidden=!h;
+  if(h)ability.dataset.rank=skillRank(h)+1;
   if(!h)return;
   ability.style.setProperty('--accent',h.color);
-  ability.title=h.req+' (Espaço)';
+  ability.title=skillStats(h).summary+' (Espaço)';
   ability.innerHTML=portrait(h)+'<span id="skill-label"></span>';
   updateAbility();
 }
@@ -32,13 +42,13 @@ function updateAbility(){
   const h=currentHero();
   if(!h)return;
   const seconds=Math.ceil((readyAt-frame)/60);
-  const text=wallSkill?'Direção':seconds>0?seconds+'s':h.skill;
+  const text=wallSkill?'Direção':bubble?'Bolha ×'+bubble:seconds>0?seconds+'s':h.skill;
   const label=document.getElementById('skill-label');
   if(label.textContent!==text)label.textContent=text;
-  ability.disabled=seconds>0;
+  ability.disabled=seconds>0||!!bubble;
 }
 function resetHero(){
-  readyAt=hiddenUntil=0;
+  fireballs=[];readyAt=hiddenUntil=0;
   wallSkill=null;bubble=false;stride=null;lead=1;facing=S;
   syncHero();
 }
@@ -46,26 +56,25 @@ function castHero(){
   const h=currentHero();
   if(!h||gameState!=='playing'||frame<readyAt)return;
   closeDialog();
-  if(h.slot<2){
+  if(h.slot<2||h.id==='nox'){
     wallSkill=wallSkill?null:h.id;
-    showIG(wallSkill?'Escolha a direção de uma parede':'Poder cancelado');
+    showIG(wallSkill?(h.id==='nox'?'Escolha a direção do salto':'Escolha a direção de uma parede'):'Poder cancelado');
     updateAbility();
     return;
   }
   if(h.id==='nori'){
     if(bubble)return showIG('Bolha já ativa');
-    bubble=true;
+    bubble=skillStats(h).amount;
   }
   if(h.id==='brasa')fireCorridors();
   if(h.id==='neve'){
     freezeActive=true;
-    freezeTimer=Math.max(freezeTimer,240);
+    freezeTimer=Math.max(freezeTimer,60*skillStats(h).amount);
   }
-  if(h.id==='nox')hiddenUntil=frame+300;
   spendSkill(h);
 }
 function spendSkill(h){
-  readyAt=frame+720;
+  readyAt=frame+60*skillStats(h).cooldown;
   playNotes(h.pitch,h.pitch*1.5,h.pitch*2);
   burst('magic',player.x,player.y);
   showIG(h.name+' · '+h.skill);
@@ -87,21 +96,51 @@ function useWallSkill(dir){
   spendSkill(currentHero());
   return true;
 }
+function shadowJump(dir){
+  const h=currentHero();
+  let target=null;
+  for(let i=1;i<=skillStats(h).amount;i++){
+    const x=player.x+i*DX[dir],y=player.y+i*DY[dir];
+    if(x<0||x>=COLS||y<0||y>=ROWS)break;
+    if(!blocked(x,y)&&!traps.some(t=>!t.hit&&t.x===x&&t.y===y))target={x,y};
+  }
+  if(!target)return showIG('Sem espaço para pousar. Escolha outra direção.');
+  wallSkill=null;stride=null;facing=dir;
+  burst('magic',player.x,player.y);
+  player=target;hiddenUntil=frame+300;
+  spendSkill(h);
+  afterMove();
+}
+let fireballs=[];
 function fireCorridors(){
-  const enemies=[monster,monster2Active&&monster2,crabActive&&crab,batActive&&bat];
-  const struck=new Set();
+  const source={hitBoss:false};
   for(const dir of [N,S,E,W]){
-    let {x,y}=player;
-    for(let i=0;i<5&&canWalk(x,y,dir);i++){
-      x+=DX[dir];y+=DY[dir];
-      burst('fire',x,y);
-      if(bossActive&&boss.x===x&&boss.y===y)damageBoss();
-      for(const enemy of enemies){
-        if(enemy&&enemy.x===x&&enemy.y===y)struck.add(enemy);
-      }
+    if(canMove(player.x,player.y,dir)){
+      fireballs.push({...player,dir,source,left:skillStats(currentHero()).amount,due:frame+6});
     }
   }
-  for(const enemy of struck)Object.assign(enemy,placeRandom([player,exit,...keys]));
+}
+function tickFireballs(){
+  fireballs=fireballs.filter(ball=>{
+    if(frame<ball.due)return true;
+    ball.x+=DX[ball.dir];ball.y+=DY[ball.dir];ball.due+=6;
+    return blastCell(ball.x,ball.y,ball.source)&&--ball.left>0&&canMove(ball.x,ball.y,ball.dir);
+  });
+}
+function drawFireballs(){
+  for(const {x,y,dir,due} of fireballs){
+    const p=1-(due-frame)/6;
+    ctx.save();
+    ctx.translate((x+.5+p*DX[dir])*CELL,(y+.5+p*DY[dir])*CELL);
+    ctx.rotate(Math.atan2(DY[dir],DX[dir]));
+    ctx.scale(CELL/24,CELL/24);
+    for(const [r,color] of [[5,'#c53516'],[4,'#ff8515'],[2,'#fff68b']]){
+      ctx.fillStyle=color;
+      ctx.fillRect(-r,-r,r*2,r*2);
+      ctx.fillRect(-r*2,-r+2,r,r*2-3);
+    }
+    ctx.restore();
+  }
 }
 function sprite(c,h,x,y,size){
   const side=Math.round(size);

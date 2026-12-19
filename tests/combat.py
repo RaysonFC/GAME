@@ -119,6 +119,30 @@ def test_combat():
             }
           }
         }""")
+        page.evaluate("""()=>{
+          permanentCoins=205*heroes.length;
+          renderShop();
+          for(const hero of heroes){
+            for(let i=0;i<3;i++){
+              document.querySelector('[data-id="skill_'+hero.id+'"]').click();
+            }
+          }
+          if(permanentCoins||!loadGame()||heroes.some(h=>skillRank(h)!==3))throw Error('Loja');
+          level=1;
+          for(const h of heroes){
+            activeSkin=h.id;initLevel();
+            obstacles.clear();traps=[];portals=[];secrets=[];grid.fill(0);
+            if(h.id==='brasa'){grid[0]=E;traps=[{x:1,y:0,hit:false}];}
+            castHero();
+            if(wallSkill)tryMove(E);
+            if(readyAt-frame!==60*(h.slot<2?6:9))throw Error(h.name);
+            if(h.slot<2&&(player.x!==1||canMove(0,0,E)!==(h.slot===1)))throw Error('Parede');
+            if(h.id==='nori'){invulnerableUntil=0;hitPlayer();if(bubble!==3)throw Error('Bolha');}
+            if(h.id==='brasa'){frame+=6;tickFireballs();if(!traps[0].hit||!waves.length)throw Error('Chama');}
+            if(h.id==='neve'&&freezeTimer!==420)throw Error('Gelo');
+            if(h.id==='nox'&&(player.x!==6||hiddenUntil-frame!==300))throw Error('Salto');
+          }
+        }""")
         browser.close()
         server.shutdown()
 

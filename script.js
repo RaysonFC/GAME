@@ -192,6 +192,8 @@ function spawnXPFloat(text,wx,wy){
 // ═══════════════════════════════════════════════════════════
 let permanentCoins=0;
 const SHOP_ITEMS=[
+  ...heroes.map(h=>({id:'skill_'+h.id,hero:h,icon:portrait(h),name:h.name+' · '+h.skill,
+    levels:[30,65,110],maxLvl:3})),
   {id:'extraLife',icon:'\ue00f',name:'Vida Extra',desc:'Começa com +1 vida por fase',levels:[50,100,150],maxLvl:3,effect:'startLives'},
   {id:'fastRegen',icon:'\ue010',name:'Stamina+',desc:'Stamina regenera mais rápido',levels:[60,120],maxLvl:2,effect:'staminaRegen'},
   {id:'coinBonus',icon:'\ue005',name:'Moeda+',desc:'Moedas valem +50% cada',levels:[80,160,240],maxLvl:3,effect:'coinMult'},
@@ -215,8 +217,8 @@ function renderShop(){
     return`<div class="shop-card${maxed?' maxed':''}">
       <div class="shop-icon">${it.icon}</div>
       <div class="shop-name">${it.name}</div>
-      <div class="shop-desc">${it.desc}</div>
-      <div class="shop-level">Nível ${lv}/${it.maxLvl}</div>
+      <div class="shop-desc">${it.hero?(maxed?'Atual':'Próximo')+' · '+skillStats(it.hero,Math.min(3,lv+1)).summary:it.desc}</div>
+      <div class="shop-level">Nível ${it.hero?lv+1:lv}/${it.hero?4:it.maxLvl}</div>
       <button class="shop-buy-btn${maxed?' owned-btn':''}" data-id="${it.id}" ${(!canBuy&&!maxed)?'disabled':''}>
         ${maxed?'\ue01b Máximo':`\ue005${cost}`}
       </button>
@@ -226,9 +228,9 @@ function renderShop(){
     btn.addEventListener('click',()=>{
       const it=SHOP_ITEMS.find(i=>i.id===btn.dataset.id); if(!it) return;
       const lv=getShopLevel(it.id),cost=it.levels[lv];
-      if(permanentCoins<cost) return;
+      if(lv>=it.maxLvl||permanentCoins<cost) return;
       permanentCoins-=cost; shopUpgrades[it.id]=(lv+1);
-      scheduleSave(); renderShop();
+      saveGame(); syncHero(); renderShop();
       showToast('\ue01b '+it.name+' melhorado!');
     });
   });
@@ -264,8 +266,8 @@ function renderSkins(){
     return `<button class="skin-card${active?' active':''}${!unlocked?' locked':''}" data-id="${s.id}"
       style="--accent:${s.color||'#c084fc'}" aria-pressed="${active}" ${unlocked?'':'disabled'}>
       ${s.skill?portrait(s):'<span class="skin-emoji">'+s.glyph+'</span>'}
-      <span class="skin-name">${s.name}</span>
-      <span class="skin-req">${s.req}</span>
+      <span class="skin-name">${s.name}${s.skill?' · Nv '+(skillRank(s)+1):''}</span>
+      <span class="skin-req">${s.req}${s.skill?'<br>'+skillStats(s).summary:''}</span>
       <span class="skin-badge">${active?'\ue01b Ativo':unlocked?'Usar':'\ue002'}</span>
     </button>`;
   }).join('');
@@ -721,7 +723,7 @@ function draw(){
   const pose=heroPose();
   drawLighting(pose);
   drawPickups();
-  drawCombat();
+  drawCombat();drawFireballs();
   drawEncounters();
   // Player
   const {x:ppx,y:ppy,phase}=pose;
@@ -819,7 +821,7 @@ function tickGame(){
       const target=nearestEnemy();
       recordingMoves.push({px:player.x,py:player.y,mx:target?.x??-1,my:target?.y??-1,skin:activeSkin});
     }
-    tickPowerTimers();tickMagnet();tickCombat();
+    tickPowerTimers();tickMagnet();tickCombat();tickFireballs();
     if(!bossActive)checkExit();
     if(gameState!=='playing')return;
     tickAttacks();
@@ -878,7 +880,7 @@ function hitPlayer(){
   if(hiddenUntil>frame||frame<invulnerableUntil)return;
   invulnerableUntil=frame+60;
   if(bubble){
-    bubble=false;hiddenUntil=frame+60;
+    bubble--;hiddenUntil=frame+60;
     burst('magic',player.x,player.y);playNotes(930,610);showIG('Bolha absorveu o ataque');
     return;
   }
@@ -902,6 +904,7 @@ function hitPlayer(){
 // ═══════════════════════════════════════════════════════════
 function tryMove(dir){
   if(gameState!=='playing')return;
+  if(wallSkill==='nox')return shadowJump(dir);
   const nx=player.x+DX[dir],ny=player.y+DY[dir];
   if(nx>=0&&nx<COLS&&ny>=0&&ny<ROWS&&blocked(nx,ny)){
     if(canMove(player.x,player.y,dir)||wallSkill)showIG('Use Bomba para abrir a passagem');

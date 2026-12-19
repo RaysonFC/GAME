@@ -118,7 +118,7 @@ function tickCombat(){
     w.x+=DX[w.dir];w.y+=DY[w.dir];w.due+=4;
     if(blastCell(w.x,w.y,w.source)&&--w.left>0)waves.push(w);
   }
-  if(!waves.length){
+  if(!waves.length&&!bomb){
     attackButton.disabled=false;
     attackLabel.textContent='Bomba';
   }
