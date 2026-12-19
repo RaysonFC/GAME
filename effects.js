@@ -104,6 +104,16 @@ function drawBursts(){
     ctx.translate((x+.5)*CELL,(y+.5)*CELL);
     ctx.scale(CELL,CELL);
     ctx.globalAlpha=1-p;
+    if(kind==='wood'||kind==='rock'){
+      const colors=kind==='wood'?['#6c301a','#e28437','#ffcd70']:['#41455c','#788399','#cedbee'];
+      for(let j=0;j<14;j++){
+        const x=Math.round(Math.cos(j*2.4)*p*34)/32;
+        const y=Math.round((Math.sin(j*2.4)*22-32)*p+54*p*p)/32;
+        ctx.fillStyle=colors[0];ctx.fillRect(x,y,.18,.15);
+        ctx.fillStyle=colors[1+j%2];ctx.fillRect(x,y,kind==='wood'?.16:.12,.09);
+      }
+      ctx.restore();continue;
+    }
     const radius=(bomb?1.7:.78)*Math.sqrt(p+.01);
     if(bomb){
       const fire=ctx.createRadialGradient(0,0,0,0,0,radius);

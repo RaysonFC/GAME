@@ -38,10 +38,10 @@ function renderWorld(i){
   trail.style.backgroundPosition=(i%3)*50+'% '+(i>=3?100:0)+'%';
   document.getElementById('world-name').textContent=worlds[i];
   document.getElementById('world-progress').textContent='Mundo '+(i+1)+' / 6   ·   Fases '+first+'–'+end;
-  document.getElementById('star-total').textContent='★ '+total+' / 180';
+  document.getElementById('star-total').textContent='\ue000 '+total+' / 180';
   document.getElementById('back-world').disabled=i===0;
   document.getElementById('next-world').disabled=i===worlds.length-1;
-  document.getElementById('world-score').textContent='★ '+starCount+' / 30';
+  document.getElementById('world-score').textContent='\ue000 '+starCount+' / 30';
   document.getElementById('guardian-name').textContent=guardians[i][0];
   document.getElementById('guardian-art').style.backgroundPosition=trail.style.backgroundPosition;
   const reached=Math.max(0,Math.min(stagesPerWorld,campaign.unlocked-first+1));
@@ -58,7 +58,7 @@ function renderWorld(i){
     btn.style.left=x+'%';btn.style.top=y+'%';
     btn.disabled=locked;
     btn.setAttribute('aria-label','Fase '+n+(j===9?', '+guardians[i][0]:'')+(locked?', bloqueada':', '+stars+' estrelas'));
-    btn.innerHTML=`<b>${n}</b><small>${locked?'🔒':'★'.repeat(stars)+'☆'.repeat(3-stars)}</small>`;
+    btn.innerHTML=`<b>${n}</b><small>${locked?'\ue002':'\ue000'.repeat(stars)+'\ue001'.repeat(3-stars)}</small>`;
     btn.onclick=()=>startStage(n);
     trail.appendChild(btn);
   });

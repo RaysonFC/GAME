@@ -296,3 +296,76 @@ function paintReef(c,w,h,base,unit,random){
   abyss.addColorStop(0,'#052339');abyss.addColorStop(1,'#010914');
   c.fillStyle=abyss;c.fillRect(0,base,w,h);
 }
+
+// Elementos animados sobre o piso em cache, em unidades de 1/24 de casa.
+function drawWeather(){
+  const style=scene.style,t=Math.floor(frame/5);
+  ctx.save();
+  ctx.scale(CELL/24,CELL/24);
+  const w=COLS*24,h=ROWS*24;
+  for(let i=0;i<COLS*ROWS;i++){
+    const seed=(i*7919+17)%997;
+    const x=i%COLS*24+5+seed%14,y=Math.floor(i/COLS)*24+17;
+    const wave=Math.round(2*Math.sin(t*.33+seed));
+    if(style==='forest'&&seed%3===0){
+      for(let j=-1;j<=1;j++){
+        ctx.fillStyle='#287044';ctx.fillRect(x+j*2,y-2,1,3);
+        ctx.fillStyle=j?'#5d9d47':'#92bd54';
+        ctx.fillRect(x+j*2+Math.sign(wave),y-4+Math.abs(j),2,2);
+      }
+    }else if(style==='ocean'){
+      ctx.fillStyle='#62f4ff40';
+      ctx.fillRect(x-3,y+wave,5,1);ctx.fillRect(x+2,y+wave-1,3,1);
+      if(seed%4===0){
+        ctx.strokeStyle='#9bfaff90';
+        ctx.strokeRect(x+wave+.5,(h+seed-(t%h))%h+.5,2,2);
+      }
+    }else if(style==='volcano'&&seed%3===0){
+      ctx.fillStyle='#a83616';ctx.fillRect(x-4,y,8,2);
+      ctx.fillStyle='#ff681d';ctx.fillRect(x-2,y-1,5,2);
+      ctx.fillStyle='#ffe677';ctx.fillRect(x+wave,y,2,1);
+      ctx.fillStyle='#ff923c';ctx.fillRect(x+wave,y-(seed+t)%14,1,2);
+    }else if(style==='ice'){
+      ctx.fillStyle=i%3?'#dafbff92':'#ffffffce';
+      const size=i%4?1:2;
+      ctx.fillRect(x+wave,(seed+Math.floor(frame*(i%2?.32:.55)))%h,size,size);
+    }else if((style==='night'||style==='cave')&&(seed+t)%27<4){
+      ctx.fillStyle=scene.accent;
+      ctx.fillRect(x,y-2,1,5);ctx.fillRect(x-1,y,3,1);
+    }
+  }
+  ctx.restore();
+}
+
+function flicker(){return Math.sin(frame*.17)+.5*Math.sin(frame*.43);}
+let lamps=[];
+function drawLighting(pose){
+  lamps=inLevelItems.filter(item=>!item.collected&&item.powId==='torch')
+    .map(item=>({x:(item.x+.5)*CELL,y:(item.y+.5)*CELL,r:1.55}));
+  if(torchActive)lamps.push({x:pose.x,y:pose.y,r:3.4});
+  if(bomb)lamps.push({x:(bomb.x+.5)*CELL,y:(bomb.y+.5)*CELL,r:.9});
+  for(const flame of flames)lamps.push({x:(flame.x+.5)*CELL,y:(flame.y+.5)*CELL,r:1.25});
+  ctx.save();
+  for(const {x,y,r} of lamps){
+    const radius=CELL*(r+.08*flicker());
+    const light=ctx.createRadialGradient(x,y,0,x,y,radius);
+    light.addColorStop(0,'#ffdf787d');light.addColorStop(.48,'#ff933731');light.addColorStop(1,'#ff7a1100');
+    ctx.fillStyle=light;ctx.fillRect(x-radius,y-radius,2*radius,2*radius);
+  }
+  for(const block of obstacles.values()){
+    const x=(block.x+.5)*CELL,y=(block.y+.5)*CELL;
+    ctx.save();ctx.translate(x,y+CELL*.26);castFloorShadow(x,y);ctx.restore();
+  }
+  ctx.restore();
+}
+function castFloorShadow(x,y){
+  let dx=.07,dy=.06;
+  for(const light of lamps){
+    const a=(x-light.x)/CELL,b=(y-light.y)/CELL;
+    const weight=Math.max(0,1-Math.hypot(a,b)/(light.r+1));
+    dx+=a*weight*.22;dy+=b*weight*.22;
+  }
+  ctx.fillStyle='#09051965';
+  ctx.fillRect(Math.round((Math.max(-.3,Math.min(.3,dx))-.25)*CELL),
+    Math.round((Math.max(-.18,Math.min(.18,dy))-.07)*CELL),CELL*.5,CELL*.12);
+}

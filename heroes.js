@@ -18,8 +18,8 @@ function portrait(h){
 function syncHero(){
   const h=currentHero();
   const name=h?.name||SKINS.find(s=>s.id===activeSkin)?.name||'Luma';
-  document.getElementById('hud-portrait').innerHTML=h?portrait(h):getPlayerEmoji();
-  document.getElementById('choose-hero').innerHTML=(h?portrait(h):getPlayerEmoji())+name+' · Trocar';
+  document.getElementById('hud-portrait').innerHTML=h?portrait(h):getPlayerGlyph();
+  document.getElementById('choose-hero').innerHTML=(h?portrait(h):getPlayerGlyph())+name+' · Trocar';
   document.getElementById('dialog-speaker').textContent=name;
   ability.hidden=!h;
   if(!h)return;
@@ -39,7 +39,7 @@ function updateAbility(){
 }
 function resetHero(){
   readyAt=hiddenUntil=0;
-  wallSkill=null;bubble=false;stride=null;lead=1;
+  wallSkill=null;bubble=false;stride=null;lead=1;facing=S;
   syncHero();
 }
 function castHero(){
@@ -110,10 +110,10 @@ function sprite(c,h,x,y,size){
 // O deslocamento visual acompanha a célula lógica sem atrasar colisões.
 const walkAtlas=new Image();
 walkAtlas.src='steps.png';
-let stride=null,lead=1;
+let stride=null,lead=1,facing=null;
 function stepFrames(){return speedTimer>0?7:12;}
 function beginStride(dir){
-  lead=-lead;
+  facing=dir;lead=-lead;
   stride={x:player.x,y:player.y,dir,start:frame,duration:stepFrames()};
 }
 function heroPose(){
@@ -138,23 +138,52 @@ const soles=[
 const idleSoles=[469,459,459,455,453,452];
 // Uma linha por herói. Colunas: frente, costas, passada e joelho dobrado.
 function drawWalkFrame(h,size,phase){
-  const dir=stride.dir;
+  const dir=facing;
   const horizontal=dir===E||dir===W;
   const extended=phase>=.24&&phase<.76;
   const column=horizontal?(extended?2:3):(dir===N?1:0);
-  const flip=horizontal?dir===W:lead<0;
-  const lift=Math.round(CELL*.028*Math.sin(Math.PI*phase));
+  const flip=horizontal?dir===W:phase!==null&&lead<0;
+  const lift=Math.round(CELL*.049*Math.sin(Math.PI*phase));
   ctx.scale(flip?-1:1,1);
   const offset=-Math.round(size/2);
-  ctx.drawImage(walkAtlas,column*256,h.slot*256,256,256,offset,-Math.round(size*soles[h.slot][column]/256)-lift,size,size);
+  const top=-Math.round(size*soles[h.slot][column]/256)-lift;
+  const sourceX=column*256,sourceY=h.slot*256;
+  if(horizontal||phase===null){
+    ctx.drawImage(walkAtlas,sourceX,sourceY,256,256,offset,top,size,size);
+    return;
+  }
+  // Alterna o pé de apoio sem cortar a cabeça ou deslocar o tronco.
+  const ankle=Math.round(size*.76),half=Math.floor(size/2);
+  const bend=Math.round(Math.sin(phase*Math.PI)*CELL*.085);
+  ctx.drawImage(walkAtlas,sourceX,sourceY,256,194,offset,top,size,ankle);
+  for(let foot=0;foot<2;foot++){
+    ctx.drawImage(walkAtlas,sourceX+foot*128,sourceY+194,128,62,
+      offset+foot*half,top+ankle,foot?size-half:half,size-ankle-(foot?bend:0));
+  }
 }
 function drawHero(x,y,phase){
   const h=currentHero();
-  if(!h||!atlas.naturalWidth)return em(x,y,CELL*.66,getPlayerEmoji());
+  if(!h||!atlas.naturalWidth){
+    // Trajes bônus usam os pictogramas do jogo e o mesmo ciclo de passos.
+    ctx.save();
+    ctx.translate(Math.round(x),Math.round(y+CELL*.18));
+    castFloorShadow(x,y);
+    const lift=Math.round(Math.sin(Math.PI*phase)*CELL*.08);
+    ctx.fillStyle='#ffbf51';
+    for(const foot of [-1,1]){
+      ctx.fillRect(Math.round(foot*CELL*.1)-2,foot===lead?-lift:0,5,3);
+    }
+    ctx.scale(facing===W?-1:1,1);
+    ctx.fillStyle='#23112f';em(0,-CELL*.2-lift,CELL*.69,getPlayerGlyph());
+    ctx.fillStyle=facing===N?'#b6a7fc':'#ffde80';
+    em(0,-CELL*.24-lift,CELL*.65,getPlayerGlyph());
+    ctx.restore();return;
+  }
   const size=Math.round(CELL*.74);
   const floorY=Math.floor(y+CELL*.185);
   ctx.save();
   ctx.translate(Math.round(x),floorY);
+  castFloorShadow(x,y);
   ctx.fillStyle='#0007';
   ctx.beginPath();ctx.ellipse(0,-CELL*.025,CELL*.23,CELL*.043,0,0,Math.PI*2);ctx.fill();
   if(bubble||wallSkill||hiddenUntil>frame){
@@ -163,8 +192,8 @@ function drawHero(x,y,phase){
     ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(0,-CELL*.29,CELL*.39,0,Math.PI*2);ctx.fill();ctx.stroke();
   }
   if(hiddenUntil>frame)ctx.globalAlpha=.48;
-  ctx.imageSmoothingQuality='high';
-  if(phase!==null && walkAtlas.naturalWidth)drawWalkFrame(h,size,phase);
+  ctx.imageSmoothingEnabled=false;
+  if((phase!==null||(facing&&facing!==S)) && walkAtlas.naturalWidth)drawWalkFrame(h,size,phase);
   else{
     const side=Math.round(CELL*.78);
     sprite(ctx,h,0,side*(.5-idleSoles[h.slot]/512),side);

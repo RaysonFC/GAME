@@ -70,7 +70,7 @@ function blastCell(x,y,source){
   if(block){
     obstacles.delete(tile);
     if(block.loot)inLevelItems.push({x,y,powId:block.loot,collected:false});
-    burst('debris',x,y);
+    burst(block.stone?'rock':'wood',x,y);
     return false;
   }
   for(const enemy of enemies()){
@@ -169,11 +169,18 @@ function drawCombat(){
     ctx.translate((f.x+.5)*CELL,(f.y+.5)*CELL);
     ctx.globalAlpha=1-p*p;
     ctx.scale(CELL/32,CELL/32);
-    for(const [size,color] of [[13,'#ee4214'],[10,'#ff9817'],[6,'#fff6a6']]){
-      const r=Math.ceil(size*(1-p*.65));
-      ctx.fillStyle=color;
-      ctx.fillRect(-r,-r*.6,r*2,r*1.2);ctx.fillRect(-r*.6,-r,r*1.2,r*2);
+    // Três camadas de línguas de fogo em uma malha de 32 pixels.
+    for(let layer=0;layer<3;layer++){
+      ctx.fillStyle=['#db3019','#ff9115','#fff6a1'][layer];
+      for(let i=layer-4;i<=4-layer;i++){
+        const wave=Math.sin(i*7+Math.floor(frame/3)*2+f.x+f.y);
+        const height=Math.max(1,Math.round((17+wave*5-Math.abs(i)*2-layer*4)*(1-p*.7)));
+        const base=Math.round((9-layer*2-Math.abs(i))*(1-p));
+        ctx.fillRect(i*3-1,base-height,3,height);
+      }
     }
+    ctx.fillStyle='#ffcc4f';
+    for(let j=0;j<6;j++)ctx.fillRect(Math.round(Math.sin(j*5+p)*13),-Math.floor((10+j*3)*p),2,2);
     ctx.restore();
   }
 }

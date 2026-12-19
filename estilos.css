@@ -670,6 +670,29 @@ html,body{width:100%;height:100%;overflow:hidden;background:#060a14;font-family:
 #adventure .stage small{position:absolute;bottom:-14px;left:50%;transform:translateX(-50%);color:#ffdc48;background:#231629;border-radius:8px;padding:2px 4px;font-size:13px;white-space:nowrap}
 #adventure .current{outline:3px solid #fff7a4;outline-offset:5px;box-shadow:0 0 22px 8px #ffbe32}
 #adventure .guardian{border-color:#ffad71;background:linear-gradient(#ba474e,#621e42);color:white}
-.guardian::before{content:'👑';position:absolute;top:-20px;left:50%;transform:translateX(-50%);font-size:23px}
+.guardian::before{content:'\e003';position:absolute;top:-20px;left:50%;transform:translateX(-50%);font-size:23px}
 #guardian-art{width:50px;height:50px;background:url(bosses.png) 0 0/300% 200%;image-rendering:pixelated}
 #map-info{font-size:13px;text-align:center;color:#e4d7fa;padding:0 6px 10px}
+
+@font-face{font-family:Pixel;src:url(Pixel.ttf);font-weight:400 700}
+@font-face{font-family:Symbols;src:url(icons.ttf);unicode-range:U+E000-E0FF}
+body,body *,body *::before,body *::after{font-family:Symbols,Pixel,monospace!important}
+body button:not(.stage),body .full-overlay>div:not(.ov-title):not(.ov-sub),.hstat,.hbadge,.pu-slot{
+  border-radius:3px!important;
+}
+body button:not(.stage):active{filter:brightness(1.3)}
+body .ov-title{letter-spacing:0;text-shadow:0 3px #a34c20,0 6px #391929,3px 6px #391929}
+#stars-hud,#adventure .guardian::before,.tut-icon,.skin-emoji,.ctrl-opt-icon{color:#ffda64;text-shadow:2px 2px #70381b}
+#adventure .stage small{font-size:14px}
+#game-overlay{gap:14px}
+#joystick-base,#joystick-knob{
+  border-radius:0;
+  clip-path:polygon(18% 0,82% 0,82% 8%,92% 8%,92% 18%,100% 18%,100% 82%,92% 82%,92% 92%,82% 92%,82% 100%,18% 100%,18% 92%,8% 92%,8% 82%,0 82%,0 18%,8% 18%,8% 8%,18% 8%);
+}
+#joystick-base{background:#20172c;border:4px solid #ce904e;box-shadow:inset 0 0 0 4px #422734}
+#joystick-base::before,#joystick-base::after{background:#473248}
+#joystick-base::before{height:12px;margin-top:-6px}
+#joystick-base::after{width:12px;margin-left:-6px}
+#joystick-knob{background:#ee9835;border:4px solid #ffdd88;box-shadow:inset 0 -9px #a84a20,inset 0 6px #ffc452}
+#joystick-knob::before{content:'';position:absolute;left:9px;top:9px;background:#fff4bb;width:12px;height:7px}
+#dialog-text{white-space:pre-line}

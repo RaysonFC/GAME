@@ -11,18 +11,18 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').ca
 // LOADING SCREEN
 // ═══════════════════════════════════════════════════════════
 const TIPS = [
-  '💡 Pressione as setas brilhantes para passagens secretas!',
-  '🧊 O Gelo congela os inimigos por 8 segundos!',
-  '📡 O Radar mostra a direção do monstro mais próximo!',
-  '🛡️ O Escudo absorve 1 ataque sem perder vida!',
-  '✨ Pontos x2 dobra tudo — moedas, chaves, portais!',
-  '🐌 Monstro Lento reduz a velocidade dos inimigos!',
-  '🔦 Use a Lanterna para ver mais longe na névoa!',
-  '⭐ Complete rápido para ganhar 3 estrelas e bônus!',
-  '🧲 O Imã atrai moedas na mesma linha ou coluna!',
-  '❤️ Compre Vida Extra na loja para chegar mais longe!',
-  '🎯 Desafios diários dão moedas bônus — não perca!',
-  '👹 Fique atento ao chefe! Ele aparece a cada 10 fases.',
+  '\ue015 Pressione as setas brilhantes para passagens secretas!',
+  '\ue018 O Gelo congela os inimigos por 8 segundos!',
+  '\ue020 O Radar mostra a direção do monstro mais próximo!',
+  '\ue01a O Escudo absorve 1 ataque sem perder vida!',
+  '\ue02a Pontos x2 dobra tudo — moedas, chaves, portais!',
+  '\ue029 Monstro Lento reduz a velocidade dos inimigos!',
+  '\ue015 Use a Lanterna para ver mais longe na névoa!',
+  '\ue000 Complete rápido para ganhar 3 estrelas e bônus!',
+  '\ue019 O Imã atrai moedas na mesma linha ou coluna!',
+  '\ue00f Compre Vida Extra na loja para chegar mais longe!',
+  '\ue020 Desafios diários dão moedas bônus — não perca!',
+  '\ue006 Fique atento ao chefe! Ele aparece a cada 10 fases.',
 ];
 
 function runLoadingScreen(onDone) {
@@ -75,7 +75,7 @@ if (_mib) _mib.addEventListener('click', () => {
 window.addEventListener('appinstalled', () => {
   document.getElementById('install-banner').classList.remove('show');
   const ib=document.getElementById('menu-install-btn'); if(ib) ib.style.display='none';
-  showToast('✅ Instalado! Jogue offline à vontade.');
+  showToast('\ue01b Instalado! Jogue offline à vontade.');
 });
 
 // ═══════════════════════════════════════════════════════════
@@ -192,12 +192,12 @@ function spawnXPFloat(text,wx,wy){
 // ═══════════════════════════════════════════════════════════
 let permanentCoins=0;
 const SHOP_ITEMS=[
-  {id:'extraLife',icon:'❤️',name:'Vida Extra',desc:'Começa com +1 vida por fase',levels:[50,100,150],maxLvl:3,effect:'startLives'},
-  {id:'fastRegen',icon:'⚡',name:'Stamina+',desc:'Stamina regenera mais rápido',levels:[60,120],maxLvl:2,effect:'staminaRegen'},
-  {id:'coinBonus',icon:'💰',name:'Moeda+',desc:'Moedas valem +50% cada',levels:[80,160,240],maxLvl:3,effect:'coinMult'},
-  {id:'keyHalo',icon:'🔑',name:'Chaves Visíveis',desc:'Chaves brilham mais forte',levels:[40],maxLvl:1,effect:'keyHalo'},
-  {id:'startFreeze',icon:'🧊',name:'Gelo Inicial',desc:'Começa cada fase com Gelo',levels:[90],maxLvl:1,effect:'startFreeze'},
-  {id:'moreCoins',icon:'🪙',name:'Mais Moedas',desc:'+4 moedas extras por fase',levels:[70,140],maxLvl:2,effect:'moreCoins'},
+  {id:'extraLife',icon:'\ue00f',name:'Vida Extra',desc:'Começa com +1 vida por fase',levels:[50,100,150],maxLvl:3,effect:'startLives'},
+  {id:'fastRegen',icon:'\ue010',name:'Stamina+',desc:'Stamina regenera mais rápido',levels:[60,120],maxLvl:2,effect:'staminaRegen'},
+  {id:'coinBonus',icon:'\ue005',name:'Moeda+',desc:'Moedas valem +50% cada',levels:[80,160,240],maxLvl:3,effect:'coinMult'},
+  {id:'keyHalo',icon:'\ue004',name:'Chaves Visíveis',desc:'Chaves brilham mais forte',levels:[40],maxLvl:1,effect:'keyHalo'},
+  {id:'startFreeze',icon:'\ue018',name:'Gelo Inicial',desc:'Começa cada fase com Gelo',levels:[90],maxLvl:1,effect:'startFreeze'},
+  {id:'moreCoins',icon:'\ue005',name:'Mais Moedas',desc:'+4 moedas extras por fase',levels:[70,140],maxLvl:2,effect:'moreCoins'},
 ];
 let shopUpgrades={};
 function getShopLevel(id){ return shopUpgrades[id]||0; }
@@ -218,7 +218,7 @@ function renderShop(){
       <div class="shop-desc">${it.desc}</div>
       <div class="shop-level">Nível ${lv}/${it.maxLvl}</div>
       <button class="shop-buy-btn${maxed?' owned-btn':''}" data-id="${it.id}" ${(!canBuy&&!maxed)?'disabled':''}>
-        ${maxed?'✅ Máximo':`💰${cost}`}
+        ${maxed?'\ue01b Máximo':`\ue005${cost}`}
       </button>
     </div>`;
   }).join('');
@@ -229,7 +229,7 @@ function renderShop(){
       if(permanentCoins<cost) return;
       permanentCoins-=cost; shopUpgrades[it.id]=(lv+1);
       scheduleSave(); renderShop();
-      showToast('✅ '+it.name+' melhorado!');
+      showToast('\ue01b '+it.name+' melhorado!');
     });
   });
 }
@@ -244,18 +244,18 @@ document.getElementById('shop-close').addEventListener('click',closeShop);
 // ═══════════════════════════════════════════════════════════
 const SKINS=[
   ...heroes,
-  {id:'wizard',emoji:'🧙',name:'Mago',req:'Nível 3',reqCheck:()=>level>=3},
-  {id:'ninja',emoji:'🥷',name:'Ninja',req:'Nível 5',reqCheck:()=>level>=5},
-  {id:'robot',emoji:'🤖',name:'Robô',req:'500 moedas',reqCheck:()=>xp>=500},
-  {id:'alien',emoji:'👾',name:'Alien',req:'Nível 10',reqCheck:()=>level>=10},
-  {id:'ghost',emoji:'👻',name:'Fantasminha',req:'10 conquistas',reqCheck:()=>Object.keys(achState).length>=10},
-  {id:'dragon',emoji:'🐉',name:'Dragão',req:'Chefe derrotado',reqCheck:()=>!!achState['boss_kill']},
-  {id:'star',emoji:'⭐',name:'Estrela',req:'3 estrelas em 5 fases',reqCheck:()=>achPerfectStreak>=5},
-  {id:'cat',emoji:'🐱',name:'Gatinho',req:'50 moedas coletadas',reqCheck:()=>achCoinTotal>=50},
+  {id:'wizard',glyph:'\ue007',name:'Mago',req:'Nível 3',reqCheck:()=>level>=3},
+  {id:'ninja',glyph:'\ue008',name:'Ninja',req:'Nível 5',reqCheck:()=>level>=5},
+  {id:'robot',glyph:'\ue009',name:'Robô',req:'500 moedas',reqCheck:()=>xp>=500},
+  {id:'alien',glyph:'\ue00a',name:'Alien',req:'Nível 10',reqCheck:()=>level>=10},
+  {id:'ghost',glyph:'\ue006',name:'Fantasminha',req:'10 conquistas',reqCheck:()=>Object.keys(achState).length>=10},
+  {id:'dragon',glyph:'\ue00b',name:'Dragão',req:'Chefe derrotado',reqCheck:()=>!!achState['boss_kill']},
+  {id:'star',glyph:'\ue000',name:'Estrela',req:'3 estrelas em 5 fases',reqCheck:()=>achPerfectStreak>=5},
+  {id:'cat',glyph:'\ue00c',name:'Gatinho',req:'50 moedas coletadas',reqCheck:()=>achCoinTotal>=50},
 ];
 let unlockedSkins=['fairy'], activeSkin='fairy';
 function checkSkinUnlocks(){
-  SKINS.forEach(s=>{ if(!s.skill&&!unlockedSkins.includes(s.id)&&s.reqCheck()){ unlockedSkins.push(s.id); showToast('🎉 Skin desbloqueada: '+s.name+'!'); scheduleSave(); } });
+  SKINS.forEach(s=>{ if(!s.skill&&!unlockedSkins.includes(s.id)&&s.reqCheck()){ unlockedSkins.push(s.id); showToast('\ue02a Skin desbloqueada: '+s.name+'!'); scheduleSave(); } });
 }
 function renderSkins(){
   const body=document.getElementById('skin-body'); if(!body) return;
@@ -263,10 +263,10 @@ function renderSkins(){
     const unlocked=s.skill||unlockedSkins.includes(s.id),active=activeSkin===s.id;
     return `<button class="skin-card${active?' active':''}${!unlocked?' locked':''}" data-id="${s.id}"
       style="--accent:${s.color||'#c084fc'}" aria-pressed="${active}" ${unlocked?'':'disabled'}>
-      ${s.skill?portrait(s):'<span class="skin-emoji">'+s.emoji+'</span>'}
+      ${s.skill?portrait(s):'<span class="skin-emoji">'+s.glyph+'</span>'}
       <span class="skin-name">${s.name}</span>
       <span class="skin-req">${s.req}</span>
-      <span class="skin-badge">${active?'✓ Ativo':unlocked?'Usar':'🔒'}</span>
+      <span class="skin-badge">${active?'\ue01b Ativo':unlocked?'Usar':'\ue002'}</span>
     </button>`;
   }).join('');
   body.querySelectorAll('.skin-card:not(.locked)').forEach(el=>{
@@ -284,7 +284,7 @@ document.getElementById('choose-hero').onclick=openSkins;
 function openSkins(){ renderSkins(); document.getElementById('skin-overlay').classList.add('show'); }
 function closeSkins(){ document.getElementById('skin-overlay').classList.remove('show'); }
 document.getElementById('skin-close').addEventListener('click',closeSkins);
-function getPlayerEmoji(){ return SKINS.find(s=>s.id===activeSkin)?.emoji||'🧚'; }
+function getPlayerGlyph(){ return SKINS.find(s=>s.id===activeSkin)?.glyph||'\ue00d'; }
 
 // ═══════════════════════════════════════════════════════════
 // DAILY CHALLENGE
@@ -307,7 +307,7 @@ function initDailyChallenge(){
     if(saved.date===today){ dailyDone=!!saved.done; currentDaily=DAILY_CHALLENGES.find(c=>c.id===saved.id)||null; }
     if(!currentDaily){ currentDaily=DAILY_CHALLENGES[Math.floor(Math.random()*DAILY_CHALLENGES.length)]; localStorage.setItem('lm_daily',JSON.stringify({date:today,id:currentDaily.id,done:false})); dailyDone=false; }
     const el=document.getElementById('daily-banner');
-    if(el&&currentDaily&&!dailyDone){ el.textContent='🎯 Desafio: '+currentDaily.txt; el.classList.add('visible'); setTimeout(()=>el.classList.remove('visible'),5000); }
+    if(el&&currentDaily&&!dailyDone){ el.textContent='\ue020 Desafio: '+currentDaily.txt; el.classList.add('visible'); setTimeout(()=>el.classList.remove('visible'),5000); }
   }catch{}
 }
 function checkDailyComplete(){
@@ -317,7 +317,7 @@ function checkDailyComplete(){
     permanentCoins+=30; addXP(XP_REWARDS.daily);
     try{ const s=JSON.parse(localStorage.getItem('lm_daily')||'{}'); s.done=true; localStorage.setItem('lm_daily',JSON.stringify(s)); }catch{}
     scheduleSave();
-    showToast('🎯 Desafio diário completo! +30💰 +'+XP_REWARDS.daily+'XP');
+    showToast('\ue020 Desafio diário completo! +30\ue005 +'+XP_REWARDS.daily+'XP');
     spawnConfetti();
   }
 }
@@ -340,32 +340,32 @@ function applyScene(lvl){ sceneIdx=worldOf(lvl); scene=SCENES[sceneIdx]; documen
 // POWER-UPS
 // ═══════════════════════════════════════════════════════════
 const POWERUP_DEFS={
-  freeze:{id:'freeze',icon:'🧊',name:'Gelo',color:'#38bdf8',desc:'Congela inimigos por 8s',dur:480,type:'timed',minLevel:1,fogOnly:false,
-    applyFn(){freezeActive=true;freezeTimer=this.dur;showIG('🧊 Fantasmas congelados!');unlockAch('freeze_use');}},
-  speed:{id:'speed',icon:'⚡',name:'Turbo',color:'#f7c948',desc:'Velocidade dobrada por 10s',dur:600,type:'timed',minLevel:1,fogOnly:false,
-    applyFn(){speedTimer=this.dur;showIG('⚡ Turbo por 10s!');}},
-  magnet:{id:'magnet',icon:'🧲',name:'Imã',color:'#e879f9',desc:'Atrai moedas por 6s',dur:360,type:'timed',minLevel:2,fogOnly:false,
-    applyFn(){magnetTimer=this.dur;showIG('🧲 Imã por 6s!');}},
-  torch:{id:'torch',icon:'🔦',name:'Lanterna',color:'#fbbf24',desc:'Amplia visão na névoa (+3 usos)',dur:900,type:'usable',minLevel:3,fogOnly:true,
-    applyFn(){torchCharges=(torchCharges||0)+3;updateTorchBtn();showIG('🔦 Lanterna +3!');}},
-  radar:{id:'radar',icon:'📡',name:'Radar',color:'#ef4444',desc:'Mostra direção do monstro por 20s',dur:1200,type:'timed',minLevel:3,fogOnly:true,
-    applyFn(){radarTimer=this.dur;updateRadarHUD();showIG('📡 Radar 20s!');unlockAch('radar_use');}},
-  slowMonster:{id:'slowMonster',icon:'🐌',name:'Monstro Lento',color:'#a3e635',desc:'Inimigos lentos nesta fase',dur:-1,type:'passive',minLevel:2,fogOnly:false,
-    applyFn(){passivePowers.add('slowMonster');monsterSpeed=Math.max(monsterSpeed,130);monster2Speed=Math.max(monster2Speed,200);showIG('🐌 Monstros lentos!');},removeFn(){passivePowers.delete('slowMonster');}},
-  dumbMonster:{id:'dumbMonster',icon:'🤖',name:'Monstro Burro',color:'#fb923c',desc:'Inimigos aleatórios 70%',dur:-1,type:'passive',minLevel:3,fogOnly:false,
-    applyFn(){passivePowers.add('dumbMonster');showIG('🤖 Monstros confusos!');},removeFn(){passivePowers.delete('dumbMonster');}},
-  extraLife:{id:'extraLife',icon:'❤️',name:'Vida Extra',color:'#f43f5e',desc:'+1 vida agora!',dur:-1,type:'instant',minLevel:2,fogOnly:false,
-    applyFn(){lives=Math.min(lives+1,6);document.getElementById('lives-val').textContent=lives;spawnFloat('❤️+1',player.x,player.y);showIG('❤️ Vida extra!');scheduleSave();}},
-  compass:{id:'compass',icon:'🧭',name:'Bússola',color:'#818cf8',desc:'Seta para a saída',dur:-1,type:'passive',minLevel:1,fogOnly:false,
-    applyFn(){passivePowers.add('compass');updateCompassHUD(true);showIG('🧭 Bússola!');},removeFn(){passivePowers.delete('compass');updateCompassHUD(false);}},
-  shield:{id:'shield',icon:'🛡️',name:'Escudo',color:'#6366f1',desc:'Absorve 1 ataque',dur:-1,type:'passive',minLevel:4,fogOnly:false,
-    applyFn(){passivePowers.add('shield');showIG('🛡️ Escudo!');},removeFn(){passivePowers.delete('shield');}},
-  reveal:{id:'reveal',icon:'👁️',name:'Revelar',color:'#34d399',desc:'Remove a névoa desta fase',dur:-1,type:'passive',minLevel:3,fogOnly:false,
-    applyFn(){passivePowers.add('reveal');fogActive=false;showIG('👁️ Névoa removida!');},removeFn(){passivePowers.delete('reveal');}},
-  doubleScore:{id:'doubleScore',icon:'✨',name:'Pontos x2',color:'#fde047',desc:'Pontos dobrados nesta fase',dur:-1,type:'passive',minLevel:5,fogOnly:false,
-    applyFn(){passivePowers.add('doubleScore');showIG('✨ Pontos x2!');},removeFn(){passivePowers.delete('doubleScore');}},
-  bomb:{id:'bomb',icon:'💥',name:'Bomba',color:'#f97316',desc:'Empurra todos os inimigos',dur:-1,type:'instant',minLevel:4,fogOnly:false,
-    applyFn(){repelEnemy();showIG('💥 Boom! Inimigos repelidos!');spawnConfetti();}},
+  freeze:{id:'freeze',icon:'\ue018',name:'Gelo',color:'#38bdf8',desc:'Congela inimigos por 8s',dur:480,type:'timed',minLevel:1,fogOnly:false,
+    applyFn(){freezeActive=true;freezeTimer=this.dur;showIG('\ue018 Fantasmas congelados!');unlockAch('freeze_use');}},
+  speed:{id:'speed',icon:'\ue010',name:'Turbo',color:'#f7c948',desc:'Velocidade dobrada por 10s',dur:600,type:'timed',minLevel:1,fogOnly:false,
+    applyFn(){speedTimer=this.dur;showIG('\ue010 Turbo por 10s!');}},
+  magnet:{id:'magnet',icon:'\ue019',name:'Imã',color:'#e879f9',desc:'Atrai moedas por 6s',dur:360,type:'timed',minLevel:2,fogOnly:false,
+    applyFn(){magnetTimer=this.dur;showIG('\ue019 Imã por 6s!');}},
+  torch:{id:'torch',icon:'\ue015',name:'Lanterna',color:'#fbbf24',desc:'Amplia visão na névoa (+3 usos)',dur:900,type:'usable',minLevel:3,fogOnly:true,
+    applyFn(){torchCharges=(torchCharges||0)+3;updateTorchBtn();showIG('\ue015 Lanterna +3!');}},
+  radar:{id:'radar',icon:'\ue020',name:'Radar',color:'#ef4444',desc:'Mostra direção do monstro por 20s',dur:1200,type:'timed',minLevel:3,fogOnly:true,
+    applyFn(){radarTimer=this.dur;updateRadarHUD();showIG('\ue020 Radar 20s!');unlockAch('radar_use');}},
+  slowMonster:{id:'slowMonster',icon:'\ue029',name:'Monstro Lento',color:'#a3e635',desc:'Inimigos lentos nesta fase',dur:-1,type:'passive',minLevel:2,fogOnly:false,
+    applyFn(){passivePowers.add('slowMonster');monsterSpeed=Math.max(monsterSpeed,130);monster2Speed=Math.max(monster2Speed,200);showIG('\ue029 Monstros lentos!');},removeFn(){passivePowers.delete('slowMonster');}},
+  dumbMonster:{id:'dumbMonster',icon:'\ue009',name:'Monstro Burro',color:'#fb923c',desc:'Inimigos aleatórios 70%',dur:-1,type:'passive',minLevel:3,fogOnly:false,
+    applyFn(){passivePowers.add('dumbMonster');showIG('\ue009 Monstros confusos!');},removeFn(){passivePowers.delete('dumbMonster');}},
+  extraLife:{id:'extraLife',icon:'\ue00f',name:'Vida Extra',color:'#f43f5e',desc:'+1 vida agora!',dur:-1,type:'instant',minLevel:2,fogOnly:false,
+    applyFn(){lives=Math.min(lives+1,6);document.getElementById('lives-val').textContent=lives;spawnFloat('\ue00f+1',player.x,player.y);showIG('\ue00f Vida extra!');scheduleSave();}},
+  compass:{id:'compass',icon:'\ue020',name:'Bússola',color:'#818cf8',desc:'Seta para a saída',dur:-1,type:'passive',minLevel:1,fogOnly:false,
+    applyFn(){passivePowers.add('compass');updateCompassHUD(true);showIG('\ue020 Bússola!');},removeFn(){passivePowers.delete('compass');updateCompassHUD(false);}},
+  shield:{id:'shield',icon:'\ue01a',name:'Escudo',color:'#6366f1',desc:'Absorve 1 ataque',dur:-1,type:'passive',minLevel:4,fogOnly:false,
+    applyFn(){passivePowers.add('shield');showIG('\ue01a Escudo!');},removeFn(){passivePowers.delete('shield');}},
+  reveal:{id:'reveal',icon:'\ue020',name:'Revelar',color:'#34d399',desc:'Remove a névoa desta fase',dur:-1,type:'passive',minLevel:3,fogOnly:false,
+    applyFn(){passivePowers.add('reveal');fogActive=false;showIG('\ue020 Névoa removida!');},removeFn(){passivePowers.delete('reveal');}},
+  doubleScore:{id:'doubleScore',icon:'\ue02a',name:'Pontos x2',color:'#fde047',desc:'Pontos dobrados nesta fase',dur:-1,type:'passive',minLevel:5,fogOnly:false,
+    applyFn(){passivePowers.add('doubleScore');showIG('\ue02a Pontos x2!');},removeFn(){passivePowers.delete('doubleScore');}},
+  bomb:{id:'bomb',icon:'\ue00e',name:'Bomba',color:'#f97316',desc:'Empurra todos os inimigos',dur:-1,type:'instant',minLevel:4,fogOnly:false,
+    applyFn(){repelEnemy();showIG('\ue00e Boom! Inimigos repelidos!');spawnConfetti();}},
 };
 function pickRandomOffers(lvl){
   const inGame=new Set(['freeze','speed','magnet','torch','radar']);
@@ -404,7 +404,7 @@ function tickPowerTimers(){
   if(radarTimer>0){radarTimer--;if(radarTimer===0){updateRadarHUD();showIG('Radar desligou!');}}
 }
 function shouldShowFog(){if(passivePowers.has('reveal'))return false;if(torchActive)return false;return fogActive;}
-function updateCompassHUD(on){let el=document.getElementById('_comphud');if(on&&!el){el=document.createElement('div');el.className='hstat';el.id='_comphud';el.innerHTML='&#129517;<span id="_compv">?</span>';document.getElementById('hud-stats').appendChild(el);}else if(!on&&el)el.remove();}
+function updateCompassHUD(on){let el=document.getElementById('_comphud');if(on&&!el){el=document.createElement('div');el.className='hstat';el.id='_comphud';el.innerHTML='\ue020<span id="_compv">?</span>';document.getElementById('hud-stats').appendChild(el);}else if(!on&&el)el.remove();}
 function updateRadarHUD(){
   const hud=document.getElementById('radar-hud');if(!hud)return;
   const active=radarTimer>0&&!!nearestEnemy(); hud.classList.toggle('visible',active); if(!active)return;
@@ -419,13 +419,13 @@ function updateRadarHUD(){
 }
 function tickMagnet(){
   if(!magnetTimer)return; const mult=passivePowers.has('doubleScore')?2:1;
-  for(const c of coins){if(c.collected)continue;if(c.x===player.x||c.y===player.y){c.collected=true;burst('coin',c.x,c.y);const pts=Math.round(10*level*mult*(1+getShopEffect('coinMult')*0.5));score+=pts;achCoinTotal++;permanentCoins++;document.getElementById('score-val').textContent=score;document.getElementById('coins-val').textContent=achCoinTotal;spawnFloat('+'+pts+'🧲',c.x,c.y);}}
+  for(const c of coins){if(c.collected)continue;if(c.x===player.x||c.y===player.y){c.collected=true;burst('coin',c.x,c.y);const pts=Math.round(10*level*mult*(1+getShopEffect('coinMult')*0.5));score+=pts;achCoinTotal++;permanentCoins++;document.getElementById('score-val').textContent=score;document.getElementById('coins-val').textContent=achCoinTotal;spawnFloat('+'+pts+'\ue019',c.x,c.y);}}
 }
 function updateTorchBtn(){const btn=document.getElementById('torch-btn');if(!btn)return;btn.classList.toggle('visible',fogActive&&torchCharges>0);const c=document.getElementById('torch-count');if(c)c.textContent=torchCharges;}
 document.getElementById('torch-btn').addEventListener('click',()=>{
   if(torchCharges<=0||!fogActive||gameState!=='playing')return;
   torchCharges--;torchActive=true;torchTimer=POWERUP_DEFS.torch.dur;
-  updateTorchBtn();showIG('🔦 Lanterna 15s!');unlockAch('torch_use');
+  updateTorchBtn();showIG('\ue015 Lanterna 15s!');unlockAch('torch_use');
 });
 
 // ═══════════════════════════════════════════════════════════
@@ -466,7 +466,7 @@ function initBoss(bp){
   bossHP=bossMaxHP=9+sceneIdx*3; bossTimer=0; bossSpeed=60-sceneIdx*5;
   bossActive=true;
   updateBossBar();
-  showIG('⚠️ CHEFE APARECEU! Lv.'+level);
+  showIG('\ue01c CHEFE APARECEU! Lv.'+level);
   const bw=document.getElementById('boss-bar-wrap'); if(bw) bw.classList.add('visible');
 }
 function updateBossBar(){
@@ -487,7 +487,7 @@ function damageBoss(blast=false){
     const pts=500*level*(passivePowers.has('doubleScore')?2:1);
     score+=pts; permanentCoins+=20; addXP(XP_REWARDS.boss,boss.x,boss.y);
     document.getElementById('score-val').textContent=score;
-    showIG('🏆 Chefe derrotado! +'+pts+' pts!');
+    showIG('\ue014 Chefe derrotado! +'+pts+' pts!');
     spawnConfetti(); unlockAch('boss_kill');
     scheduleSave();
   }
@@ -658,7 +658,7 @@ function initLevel(){
   document.getElementById('key-total').textContent=totalKeys;
   document.getElementById('lives-val').textContent=lives;
   document.getElementById('coins-val').textContent=achCoinTotal;
-  document.getElementById('stars-hud').textContent='★★★';
+  document.getElementById('stars-hud').textContent='\ue000\ue000\ue000';
   document.getElementById('score-val').textContent=score;
   document.getElementById('lvl-val').textContent=level;
   updateXPBar();
@@ -674,7 +674,7 @@ function initLevel(){
 // DRAW
 // ═══════════════════════════════════════════════════════════
 const bgStars=[];for(let i=0;i<90;i++)bgStars.push({px:Math.random(),py:Math.random(),r:Math.random()*1.5+0.3,t:Math.random()*Math.PI*2});
-function em(x,y,sz,e){ctx.font=sz+'px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(e,x,y);}
+function em(x,y,sz,e){ctx.font=sz+'px Symbols,Pixel';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(e,x,y);}
 function getOffset(){
   const portrait=canvas.width<=canvas.height;
   const bottom=portrait?170:10;
@@ -702,6 +702,7 @@ function draw(){
   ctx.save();
   ctx.translate(ox,oy);
   drawTerrain();
+  drawWeather();
   // Trail
   for(let i=trail.length-1;i>=0;i--){const tr=trail[i];tr.t--;if(tr.t<=0){trail.splice(i,1);continue;}ctx.save();ctx.globalAlpha=(tr.t/50)*.48;ctx.fillStyle='#c084fc';ctx.shadowColor='#a855f7';ctx.shadowBlur=7;ctx.beginPath();ctx.arc(tr.x*CELL+CELL/2,tr.y*CELL+CELL/2,CELL*.2*(tr.t/50),0,Math.PI*2);ctx.fill();ctx.restore();}
   // Secrets
@@ -717,11 +718,13 @@ function draw(){
     for(let j=-2;j<=2;j++)ctx.fillRect(5-Math.abs(j)*2,j*2-1,3,2);
     ctx.restore();
   }
+  const pose=heroPose();
+  drawLighting(pose);
   drawPickups();
   drawCombat();
   drawEncounters();
   // Player
-  const {x:ppx,y:ppy,phase}=heroPose();
+  const {x:ppx,y:ppy,phase}=pose;
   if(speedTimer>0){ctx.save();ctx.globalAlpha=.15+.07*Math.sin(t*.4);ctx.fillStyle='#f7c948';ctx.beginPath();ctx.arc(ppx,ppy,CELL*.7,0,Math.PI*2);ctx.fill();ctx.restore();}
   if(passivePowers.has('shield')){ctx.save();ctx.globalAlpha=.25+.1*Math.sin(t*.2);ctx.strokeStyle='#6366f1';ctx.lineWidth=2;ctx.beginPath();ctx.arc(ppx,ppy,CELL*.55,0,Math.PI*2);ctx.stroke();ctx.restore();}
   if(radarTimer>0){ctx.save();ctx.globalAlpha=.12+.08*Math.sin(t*.2);ctx.strokeStyle='#ef4444';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(ppx,ppy,CELL*.8*(0.9+0.1*Math.sin(t*.1)),0,Math.PI*2);ctx.stroke();ctx.restore();}
@@ -741,7 +744,7 @@ function draw(){
   if(shouldShowFog()){
     const fp=FOG_PARAMS[cfg.fogDensity]||FOG_PARAMS.normal;
     const fx=ppx,fy=ppy;
-    const baseR=CELL*(torchActive?6.5:3.5);
+    const baseR=CELL*(torchActive?6.5+flicker()*.14:3.5);
     const fg=ctx.createRadialGradient(fx,fy,baseR*fp.innerR,fx,fy,baseR*fp.outerR);
     fg.addColorStop(0,'rgba(0,0,0,0)');fg.addColorStop(fp.midStop,'rgba(0,0,0,'+fp.alpha1+')');fg.addColorStop(1,'rgba(0,0,0,'+fp.alpha2+')');
     ctx.fillStyle=fg;ctx.fillRect(0,0,W_PX,H_PX);
@@ -764,11 +767,11 @@ function updateHUD(){
     const label=document.getElementById('boss-bar-label');
     if(label.textContent!==title)label.textContent=title;
   }
-  if(gameState==='playing'&&frame%30===0){const el=frame-achLevelStart,s=el/60<30?3:el/60<60?2:1;document.getElementById('stars-hud').innerHTML=['☆☆☆','★☆☆','★★☆','★★★'][s];}
+  if(gameState==='playing'&&frame%30===0){const el=frame-achLevelStart,s=el/60<30?3:el/60<60?2:1;document.getElementById('stars-hud').innerHTML=['\ue001\ue001\ue001','\ue000\ue001\ue001','\ue000\ue000\ue001','\ue000\ue000\ue000'][s];}
   const sf2=document.getElementById('stamina-fill');
 
   if(sf2){sf2.style.width=stamina+'%';sf2.style.background=stamina>60?'linear-gradient(90deg,#f7c948,#22c55e)':stamina>30?'linear-gradient(90deg,#f97316,#f7c948)':'linear-gradient(90deg,#ef4444,#f97316)';}
-  if(passivePowers.has('compass')){const cv=document.getElementById('_compv');if(cv){const dx=exit.x-player.x,dy=exit.y-player.y;cv.textContent=Math.abs(dx)>Math.abs(dy)?(dx>0?'➡':'⬅'):(dy>0?'⬇':'⬆');}}
+  if(passivePowers.has('compass')){const cv=document.getElementById('_compv');if(cv){const dx=exit.x-player.x,dy=exit.y-player.y;cv.textContent=Math.abs(dx)>Math.abs(dy)?(dx>0?'\ue027':'\ue026'):(dy>0?'\ue024':'\ue025');}}
 }
 function drawMinimap(){
   const mc=document.getElementById('minimap');if(!mc||!grid||!grid.length)return;
@@ -882,7 +885,7 @@ function hitPlayer(){
   playNotes(220,147);
   _dailyNoHit=false;
   if(passivePowers.has('shield')){
-    passivePowers.delete('shield');showIG('🛡️ Escudo destruído!');
+    passivePowers.delete('shield');showIG('\ue01a Escudo destruído!');
     repelEnemy();
     unlockAch('shield_save');
     const fl=document.createElement('div');fl.className='hit-flash';document.body.appendChild(fl);setTimeout(()=>{if(fl.parentNode)fl.remove();},350);
@@ -890,8 +893,8 @@ function hitPlayer(){
   }
   lives--;document.getElementById('lives-val').textContent=lives;scheduleSave();
   const fl=document.createElement('div');fl.className='hit-flash';document.body.appendChild(fl);setTimeout(()=>{if(fl.parentNode)fl.remove();},350);
-  if(lives<=0){saveReplay();stopControls();gameState='dead';showOverlay('💀 Game Over!','Suas vidas acabaram!','😤 Tentar de Novo');}
-  else{player={x:0,y:0};repelEnemy();showIG('💔 Restam: '+lives);}
+  if(lives<=0){saveReplay();stopControls();gameState='dead';showOverlay('\ue006 Game Over!','Suas vidas acabaram!','\ue02a Tentar de Novo');}
+  else{player={x:0,y:0};repelEnemy();showIG('\ue00f Restam: '+lives);}
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -931,9 +934,9 @@ function afterMove(){
   // Boss proximity → damage
   if(bossActive&&Math.abs(boss.x-player.x)<=1&&Math.abs(boss.y-player.y)<=1&&boss.x!==player.x){damageBoss();}
   // Portals
-  for(const p of portals){if((player.x===p.ax&&player.y===p.ay)||(player.x===p.bx&&player.y===p.by)){const tx=player.x===p.ax?p.bx:p.ax,ty=player.y===p.ay?p.by:p.ay;player.x=tx;player.y=ty;spawnFloat('🌀+20',player.x,player.y);score+=Math.round(20*mult);document.getElementById('score-val').textContent=score;break;}}
+  for(const p of portals){if((player.x===p.ax&&player.y===p.ay)||(player.x===p.bx&&player.y===p.by)){const tx=player.x===p.ax?p.bx:p.ax,ty=player.y===p.ay?p.by:p.ay;player.x=tx;player.y=ty;spawnFloat('\ue020+20',player.x,player.y);score+=Math.round(20*mult);document.getElementById('score-val').textContent=score;break;}}
   // Traps
-  for(const tr of traps){if(!tr.hit&&player.x===tr.x&&player.y===tr.y){tr.hit=true;burst('bomb',tr.x,tr.y);stamina=Math.max(0,stamina-35);spawnFloat('-35⚡',player.x,player.y);_dailyNoHit=false;if(stamina<=0&&lives>1){lives--;document.getElementById('lives-val').textContent=lives;player={x:0,y:0};}}}
+  for(const tr of traps){if(!tr.hit&&player.x===tr.x&&player.y===tr.y){tr.hit=true;burst('bomb',tr.x,tr.y);stamina=Math.max(0,stamina-35);spawnFloat('-35\ue010',player.x,player.y);_dailyNoHit=false;if(stamina<=0&&lives>1){lives--;document.getElementById('lives-val').textContent=lives;player={x:0,y:0};}}}
   checkExit();
 }
 function checkExit(){
@@ -943,7 +946,7 @@ function checkExit(){
     const elapsed=(frame-achLevelStart)/60;
     const starCount=elapsed<30?3:elapsed<60?2:1;
     if(elapsed<30) _dailySpeedOk=true;
-    const starStr=['⭐','⭐⭐','⭐⭐⭐'][starCount-1];
+    const starStr=['\ue000','\ue000\ue000','\ue000\ue000\ue000'][starCount-1];
     const mult=passivePowers.has('doubleScore')?2:1;
     const bonus=Math.round(200*level*starCount*mult);
     score+=bonus;addXP(XP_REWARDS.levelComplete);
@@ -955,7 +958,7 @@ function checkExit(){
     saveReplay();checkAchievements();checkDailyComplete();checkSkinUnlocks();spawnConfetti();
     saveGame();
     if(level===lastStage)showOverlay('Campanha concluída!',starStr+' · +'+bonus+' pts','Ver mapa');
-    else showOverlay(isGuardian(level)?'Novo mundo · '+worlds[sceneIdx+1]:'🎉 Escapou!',starStr+'\nBônus: +'+bonus+' pts\n\nEscolha seu poder!','⚡ Próxima fase');
+    else showOverlay(isGuardian(level)?'Novo mundo · '+worlds[sceneIdx+1]:'\ue02a Escapou!',starStr+'\nBônus: +'+bonus+' pts\n\nEscolha seu poder!','\ue010 Próxima fase');
 
   }
 }
@@ -965,7 +968,7 @@ function flashSecret(){
   const el=document.getElementById('secret-flash');el.classList.add('show');setTimeout(()=>el.classList.remove('show'),1200);
   const mult=passivePowers.has('doubleScore')?2:1,pts=30*mult;
   score+=pts;document.getElementById('score-val').textContent=score;
-  addXP(XP_REWARDS.secret,player.x,player.y);spawnFloat('✨+'+pts,player.x,player.y);
+  addXP(XP_REWARDS.secret,player.x,player.y);spawnFloat('\ue02a+'+pts,player.x,player.y);
   checkAchievements();checkDailyComplete();
 }
 
@@ -1009,7 +1012,7 @@ document.getElementById('dialog-close-btn').addEventListener('click',closeDialog
 // ═══════════════════════════════════════════════════════════
 function pauseGame(){if(gameState!=='playing')return;stopControls();gameState='paused';syncMusic();document.getElementById('pause-overlay').classList.add('show');}
 function resumeGame(){if(gameState!=='paused')return;gameState='playing';document.getElementById('pause-overlay').classList.remove('show');}
-function quitToMenu(){document.getElementById('pause-overlay').classList.remove('show');saveGame();gameState='intro';showOverlay('Labirinto<br>Mágico!','Colete as chaves e encontre a saída.\nCada cenário tem seu próprio adversário.','▶ Jogar!');}
+function quitToMenu(){document.getElementById('pause-overlay').classList.remove('show');saveGame();gameState='intro';showOverlay('Labirinto<br>Mágico!','Colete as chaves e encontre a saída.\nCada cenário tem seu próprio adversário.','\ue02c Jogar!');}
 document.getElementById('btn-resume').addEventListener('click',resumeGame);
 document.getElementById('btn-quit').addEventListener('click',quitToMenu);
 
@@ -1020,13 +1023,13 @@ document.getElementById('btn-pause-replay').addEventListener('click',()=>{openRe
 // ═══════════════════════════════════════════════════════════
 function getRanking(){try{return JSON.parse(localStorage.getItem('lm_ranking')||'[]');}catch{return[];}}
 function saveRanking(r){try{localStorage.setItem('lm_ranking',JSON.stringify(r));}catch{}}
-function saveScore(){const name=document.getElementById('ranking-name-input').value.trim()||'Anônimo';const r=getRanking();r.push({name,score,level,date:new Date().toLocaleDateString('pt-BR')});r.sort((a,b)=>b.score-a.score);saveRanking(r.slice(0,10));renderRanking();document.getElementById('ranking-name-input').value='';showToast('💾 Salvo!');}
+function saveScore(){const name=document.getElementById('ranking-name-input').value.trim()||'Anônimo';const r=getRanking();r.push({name,score,level,date:new Date().toLocaleDateString('pt-BR')});r.sort((a,b)=>b.score-a.score);saveRanking(r.slice(0,10));renderRanking();document.getElementById('ranking-name-input').value='';showToast('\ue021 Salvo!');}
 function escapeName(name){
   const span=document.createElement('span');
   span.textContent=name;
   return span.innerHTML;
 }
-function renderRanking(){const r=getRanking(),medals=['🥇','🥈','🥉'],body=document.getElementById('ranking-body');if(!r.length){body.innerHTML='<div class="rank-empty">Nenhuma pontuação ainda.</div>';return;}body.innerHTML=r.map((e,i)=>'<div class="rank-row" style="animation-delay:'+(i*.05)+'s"><span class="rank-pos">'+(i<3?medals[i]:(i+1)+'º')+'</span><span class="rank-name">'+escapeName(e.name)+'</span><span class="rank-score">'+e.score.toLocaleString()+'</span><span class="rank-level">Nv.'+e.level+'</span></div>').join('');}
+function renderRanking(){const r=getRanking(),medals=['\ue005','\ue005','\ue005'],body=document.getElementById('ranking-body');if(!r.length){body.innerHTML='<div class="rank-empty">Nenhuma pontuação ainda.</div>';return;}body.innerHTML=r.map((e,i)=>'<div class="rank-row" style="animation-delay:'+(i*.05)+'s"><span class="rank-pos">'+(i<3?medals[i]:(i+1)+'º')+'</span><span class="rank-name">'+escapeName(e.name)+'</span><span class="rank-score">'+e.score.toLocaleString()+'</span><span class="rank-level">Nv.'+e.level+'</span></div>').join('');}
 function openRanking(){renderRanking();document.getElementById('ranking-overlay').classList.add('show');}
 function closeRanking(){document.getElementById('ranking-overlay').classList.remove('show');}
 document.getElementById('ranking-btn').addEventListener('click',openRanking);
@@ -1038,7 +1041,7 @@ document.getElementById('ranking-save-btn').addEventListener('click',saveScore);
 // ═══════════════════════════════════════════════════════════
 let tutStep=0;const TUT_STEPS=document.querySelectorAll('.tut-step').length;
 function buildTutDots(){const d=document.getElementById('tut-dots');d.innerHTML='';for(let i=0;i<TUT_STEPS;i++){const s=document.createElement('div');s.className='tut-dot'+(i===0?' active':'');d.appendChild(s);}}
-function tutNext(){const steps=document.querySelectorAll('.tut-step');steps[tutStep].classList.remove('active');tutStep++;if(tutStep>=TUT_STEPS){closeTutorial();return;}steps[tutStep].classList.add('active');document.querySelectorAll('.tut-dot').forEach((d,i)=>d.classList.toggle('active',i===tutStep));document.getElementById('tut-next').innerHTML=tutStep===TUT_STEPS-1?'🎯 Jogar!':'Próximo →';}
+function tutNext(){const steps=document.querySelectorAll('.tut-step');steps[tutStep].classList.remove('active');tutStep++;if(tutStep>=TUT_STEPS){closeTutorial();return;}steps[tutStep].classList.add('active');document.querySelectorAll('.tut-dot').forEach((d,i)=>d.classList.toggle('active',i===tutStep));document.getElementById('tut-next').innerHTML=tutStep===TUT_STEPS-1?'\ue020 Jogar!':'Próximo →';}
 function closeTutorial(){document.getElementById('tutorial-overlay').classList.remove('show');try{localStorage.setItem('lm_tut_done','1');}catch{}}
 function openTutorial(){tutStep=0;document.querySelectorAll('.tut-step').forEach((s,i)=>s.classList.toggle('active',i===0));document.getElementById('tut-next').innerHTML='Próximo →';buildTutDots();document.getElementById('tutorial-overlay').classList.add('show');}
 document.getElementById('tut-next').addEventListener('click',tutNext);
@@ -1049,32 +1052,32 @@ try{if(!localStorage.getItem('lm_tut_done'))setTimeout(openTutorial,600);}catch{
 // ACHIEVEMENTS
 // ═══════════════════════════════════════════════════════════
 const ACHIEVEMENTS=[
-  {id:'first_win',icon:'🏆',name:'Primeira Fuga',desc:'Complete o 1º nível'},
-  {id:'level5',icon:'🔥',name:'Veterano',desc:'Chegue ao nível 5'},
-  {id:'level10',icon:'👑',name:'Mestre',desc:'Chegue ao nível 10'},
-  {id:'score1000',icon:'⭐',name:'Mil Pontos',desc:'Alcance 1.000 pts'},
-  {id:'score5000',icon:'🌟',name:'Cinco Mil',desc:'Alcance 5.000 pts'},
-  {id:'secret3',icon:'💡',name:'Detetive',desc:'Use 3 passagens secretas'},
-  {id:'no_danger',icon:'🛡️',name:'Ninja',desc:'Complete sem perigo máximo'},
-  {id:'speedrun',icon:'⚡',name:'Speedrunner',desc:'Complete em menos de 30s'},
-  {id:'collector',icon:'🪵',name:'Colecionador',desc:'Colete 20 moedas'},
-  {id:'freeze_use',icon:'❄️',name:'Caçador Gélido',desc:'Use o power-up de gelo'},
-  {id:'keys3',icon:'🔐',name:'Chaveiro',desc:'Colete 3 chaves num nível'},
-  {id:'survivor',icon:'❤️',name:'Sobrevivente',desc:'Complete com 3+ vidas'},
-  {id:'stars3x3',icon:'🌟',name:'Perfeito!',desc:'3 estrelas em 3 fases seguidas'},
-  {id:'coins50',icon:'💰',name:'Rico!',desc:'Colete 50 moedas'},
-  {id:'shield_save',icon:'🛡️',name:'Blindado',desc:'Escudo te salvou de 1 ataque'},
-  {id:'fog_survivor',icon:'🌫️',name:'Nas Trevas',desc:'Complete fase com névoa'},
-  {id:'radar_use',icon:'📡',name:'Detetive Digital',desc:'Use o Radar'},
-  {id:'torch_use',icon:'🔦',name:'Explorador',desc:'Use a Lanterna na névoa'},
-  {id:'boss_kill',icon:'🐲',name:'Caçador de Chefes',desc:'Derrote um chefe'},
-  {id:'daily_done',icon:'🎯',name:'Disciplinado',desc:'Complete um desafio diário'},
-  {id:'all_skins',icon:'🎨',name:'Colecionador de Skins',desc:'Desbloqueie 5 skins'},
+  {id:'first_win',icon:'\ue014',name:'Primeira Fuga',desc:'Complete o 1º nível'},
+  {id:'level5',icon:'\ue00e',name:'Veterano',desc:'Chegue ao nível 5'},
+  {id:'level10',icon:'\ue003',name:'Mestre',desc:'Chegue ao nível 10'},
+  {id:'score1000',icon:'\ue000',name:'Mil Pontos',desc:'Alcance 1.000 pts'},
+  {id:'score5000',icon:'\ue000',name:'Cinco Mil',desc:'Alcance 5.000 pts'},
+  {id:'secret3',icon:'\ue015',name:'Detetive',desc:'Use 3 passagens secretas'},
+  {id:'no_danger',icon:'\ue01a',name:'Ninja',desc:'Complete sem perigo máximo'},
+  {id:'speedrun',icon:'\ue010',name:'Speedrunner',desc:'Complete em menos de 30s'},
+  {id:'collector',icon:'\ue028',name:'Colecionador',desc:'Colete 20 moedas'},
+  {id:'freeze_use',icon:'\ue018',name:'Caçador Gélido',desc:'Use o power-up de gelo'},
+  {id:'keys3',icon:'\ue002',name:'Chaveiro',desc:'Colete 3 chaves num nível'},
+  {id:'survivor',icon:'\ue00f',name:'Sobrevivente',desc:'Complete com 3+ vidas'},
+  {id:'stars3x3',icon:'\ue000',name:'Perfeito!',desc:'3 estrelas em 3 fases seguidas'},
+  {id:'coins50',icon:'\ue005',name:'Rico!',desc:'Colete 50 moedas'},
+  {id:'shield_save',icon:'\ue01a',name:'Blindado',desc:'Escudo te salvou de 1 ataque'},
+  {id:'fog_survivor',icon:'\ue022',name:'Nas Trevas',desc:'Complete fase com névoa'},
+  {id:'radar_use',icon:'\ue020',name:'Detetive Digital',desc:'Use o Radar'},
+  {id:'torch_use',icon:'\ue015',name:'Explorador',desc:'Use a Lanterna na névoa'},
+  {id:'boss_kill',icon:'\ue00b',name:'Caçador de Chefes',desc:'Derrote um chefe'},
+  {id:'daily_done',icon:'\ue020',name:'Disciplinado',desc:'Complete um desafio diário'},
+  {id:'all_skins',icon:'\ue02a',name:'Colecionador de Skins',desc:'Desbloqueie 5 skins'},
 ];
 let achState={};
 function loadAch(){try{achState=JSON.parse(localStorage.getItem('lm_ach')||'{}');}catch{achState={};}}
 function saveAch(){try{localStorage.setItem('lm_ach',JSON.stringify(achState));}catch{}}
-function unlockAch(id){if(achState[id])return;achState[id]=true;saveAch();const a=ACHIEVEMENTS.find(x=>x.id===id);if(!a)return;const pop=document.getElementById('ach-popup');pop.innerHTML='🏆 '+a.name+'!';pop.classList.add('pop');setTimeout(()=>pop.classList.remove('pop'),3000);renderAchievements();}
+function unlockAch(id){if(achState[id])return;achState[id]=true;saveAch();const a=ACHIEVEMENTS.find(x=>x.id===id);if(!a)return;const pop=document.getElementById('ach-popup');pop.innerHTML='\ue014 '+a.name+'!';pop.classList.add('pop');setTimeout(()=>pop.classList.remove('pop'),3000);renderAchievements();}
 function checkAchievements(){
   if(gameState==='win')unlockAch('first_win');
   if(level>=5)unlockAch('level5');if(level>=10)unlockAch('level10');
@@ -1105,9 +1108,9 @@ function startRecording(){recordingMoves=[];}
 function saveReplay(){replayData={level,moves:[...recordingMoves],grid:[...grid],keys:JSON.parse(JSON.stringify(keys)),exit:{...exit},cols:COLS,rows:ROWS};}
 function openReplay(){document.getElementById('replay-overlay').classList.add('show');if(!replayData){document.getElementById('replay-empty').style.display='block';document.getElementById('replay-content').style.display='none';}else{document.getElementById('replay-empty').style.display='none';document.getElementById('replay-content').style.display='flex';document.getElementById('replay-info').textContent='Nível '+replayData.level+' — '+replayData.moves.length+' frames';drawReplayFrame(0);}}
 function closeReplay(){stopReplay();document.getElementById('replay-overlay').classList.remove('show');}
-function drawReplayFrame(i){const rc=document.getElementById('replay-canvas'),rx=rc.getContext('2d');if(!replayData)return;const{moves:mv,grid:rg,keys:rk,exit:re,cols,rows}=replayData,rw=rc.width,rh=rc.height,cs=Math.floor(Math.min(rw/cols,rh/rows)),ox=Math.floor((rw-cols*cs)/2),oy=Math.floor((rh-rows*cs)/2);rx.fillStyle='#060a14';rx.fillRect(0,0,rw,rh);for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){rx.fillStyle=(x+y)%2===0?'#1c0c38':'#1f0e3e';rx.fillRect(ox+x*cs,oy+y*cs,cs,cs);}for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){const g=rg[y*cols+x];rx.strokeStyle='#5a3fa0';rx.lineWidth=1.5;rx.lineCap='square';if(!(g&N)){rx.beginPath();rx.moveTo(ox+x*cs,oy+y*cs);rx.lineTo(ox+(x+1)*cs,oy+y*cs);rx.stroke();}if(!(g&S)){rx.beginPath();rx.moveTo(ox+x*cs,oy+(y+1)*cs);rx.lineTo(ox+(x+1)*cs,oy+(y+1)*cs);rx.stroke();}if(!(g&E)){rx.beginPath();rx.moveTo(ox+(x+1)*cs,oy+y*cs);rx.lineTo(ox+(x+1)*cs,oy+(y+1)*cs);rx.stroke();}if(!(g&W)){rx.beginPath();rx.moveTo(ox+x*cs,oy+y*cs);rx.lineTo(ox+x*cs,oy+(y+1)*cs);rx.stroke();}}rx.font=cs*.75+'px serif';rx.textAlign='center';rx.textBaseline='middle';rx.fillText('🚪',ox+re.x*cs+cs/2,oy+re.y*cs+cs/2);for(const k of rk){if(!k.collected)rx.fillText('🔑',ox+k.x*cs+cs/2,oy+k.y*cs+cs/2);}if(i>0){for(let j=Math.max(0,i-12);j<i;j++){const m=mv[j];rx.save();rx.globalAlpha=(j-Math.max(0,i-12))/12*.35;rx.fillStyle='#c084fc';rx.beginPath();rx.arc(ox+m.px*cs+cs/2,oy+m.py*cs+cs/2,cs*.18,0,Math.PI*2);rx.fill();rx.restore();}}if(i<mv.length){const m=mv[i];rx.font=cs*.82+'px serif';const hero=heroes.find(h=>h.id===m.skin);if(hero&&atlas.naturalWidth)sprite(rx,hero,ox+m.px*cs+cs/2,oy+m.py*cs+cs/2,cs);else rx.fillText(SKINS.find(s=>s.id===m.skin)?.emoji||'🧚',ox+m.px*cs+cs/2,oy+m.py*cs+cs/2);if(m.mx>=0)drawReplayEnemy(rx,replayData.level,ox+m.mx*cs,oy+m.my*cs,cs);}document.getElementById('replay-fill').style.width=(mv.length?Math.round(i/mv.length*100):0)+'%';}
-function toggleReplayPlay(){if(!replayData)return;if(replayPlaying){stopReplay();return;}replayPlaying=true;replayIdx=0;document.getElementById('rp-play-btn').textContent='⏸ Pausar';replayInterval=setInterval(()=>{if(replayIdx>=replayData.moves.length){stopReplay();return;}drawReplayFrame(replayIdx);replayIdx+=2;},50);}
-function stopReplay(){replayPlaying=false;clearInterval(replayInterval);replayInterval=null;document.getElementById('rp-play-btn').textContent='▶ Play';}
+function drawReplayFrame(i){const rc=document.getElementById('replay-canvas'),rx=rc.getContext('2d');if(!replayData)return;const{moves:mv,grid:rg,keys:rk,exit:re,cols,rows}=replayData,rw=rc.width,rh=rc.height,cs=Math.floor(Math.min(rw/cols,rh/rows)),ox=Math.floor((rw-cols*cs)/2),oy=Math.floor((rh-rows*cs)/2);rx.fillStyle='#060a14';rx.fillRect(0,0,rw,rh);for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){rx.fillStyle=(x+y)%2===0?'#1c0c38':'#1f0e3e';rx.fillRect(ox+x*cs,oy+y*cs,cs,cs);}for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){const g=rg[y*cols+x];rx.strokeStyle='#5a3fa0';rx.lineWidth=1.5;rx.lineCap='square';if(!(g&N)){rx.beginPath();rx.moveTo(ox+x*cs,oy+y*cs);rx.lineTo(ox+(x+1)*cs,oy+y*cs);rx.stroke();}if(!(g&S)){rx.beginPath();rx.moveTo(ox+x*cs,oy+(y+1)*cs);rx.lineTo(ox+(x+1)*cs,oy+(y+1)*cs);rx.stroke();}if(!(g&E)){rx.beginPath();rx.moveTo(ox+(x+1)*cs,oy+y*cs);rx.lineTo(ox+(x+1)*cs,oy+(y+1)*cs);rx.stroke();}if(!(g&W)){rx.beginPath();rx.moveTo(ox+x*cs,oy+y*cs);rx.lineTo(ox+x*cs,oy+(y+1)*cs);rx.stroke();}}rx.font=cs*.75+'px Symbols,Pixel';rx.textAlign='center';rx.textBaseline='middle';rx.fillText('\ue023',ox+re.x*cs+cs/2,oy+re.y*cs+cs/2);for(const k of rk){if(!k.collected)rx.fillText('\ue004',ox+k.x*cs+cs/2,oy+k.y*cs+cs/2);}if(i>0){for(let j=Math.max(0,i-12);j<i;j++){const m=mv[j];rx.save();rx.globalAlpha=(j-Math.max(0,i-12))/12*.35;rx.fillStyle='#c084fc';rx.beginPath();rx.arc(ox+m.px*cs+cs/2,oy+m.py*cs+cs/2,cs*.18,0,Math.PI*2);rx.fill();rx.restore();}}if(i<mv.length){const m=mv[i];rx.font=cs*.82+'px Symbols,Pixel';const hero=heroes.find(h=>h.id===m.skin);if(hero&&atlas.naturalWidth)sprite(rx,hero,ox+m.px*cs+cs/2,oy+m.py*cs+cs/2,cs);else rx.fillText(SKINS.find(s=>s.id===m.skin)?.glyph||'\ue00d',ox+m.px*cs+cs/2,oy+m.py*cs+cs/2);if(m.mx>=0)drawReplayEnemy(rx,replayData.level,ox+m.mx*cs,oy+m.my*cs,cs);}document.getElementById('replay-fill').style.width=(mv.length?Math.round(i/mv.length*100):0)+'%';}
+function toggleReplayPlay(){if(!replayData)return;if(replayPlaying){stopReplay();return;}replayPlaying=true;replayIdx=0;document.getElementById('rp-play-btn').textContent='\ue02d Pausar';replayInterval=setInterval(()=>{if(replayIdx>=replayData.moves.length){stopReplay();return;}drawReplayFrame(replayIdx);replayIdx+=2;},50);}
+function stopReplay(){replayPlaying=false;clearInterval(replayInterval);replayInterval=null;document.getElementById('rp-play-btn').textContent='\ue02c Play';}
 document.getElementById('replay-close').addEventListener('click',closeReplay);
 document.getElementById('rp-play-btn').addEventListener('click',toggleReplayPlay);
 document.getElementById('rp-stop-btn').addEventListener('click',stopReplay);
@@ -1145,7 +1148,7 @@ document.getElementById('config-save').addEventListener('click',()=>{
   const sfxEl=document.getElementById('cfg-sfx');if(sfxEl)cfg.sfx=sfxEl.checked;
   saveCfg();
   document.getElementById('config-overlay').classList.remove('show');
-  showToast('✅ Configurações salvas!');
+  showToast('\ue01b Configurações salvas!');
 });
 document.getElementById('config-btn').addEventListener('click',()=>{
   selectControl(cfg.ctrl);

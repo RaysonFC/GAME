@@ -102,6 +102,23 @@ def test_combat():
         assert check("restoreCampaign({level:1});gameState='intro';openMap();document.querySelectorAll('.stage:disabled').length===9")
         assert check("renderWorld(1);document.querySelectorAll('.stage:disabled').length===10")
         assert check("renderWorld(0);document.querySelector('.stage').click();level===1 && gameState==='playing' && !mapDialog.open")
+        page.evaluate("""()=>{
+          for(const hero of heroes){
+            activeSkin=hero.id;
+            level=hero.slot*10+1;
+            initLevel();
+            torchActive=true;
+            for(const dir of [N,S,W,E]){
+              player={x:4,y:5};
+              beginStride(dir);
+              player.x+=DX[dir];player.y+=DY[dir];
+              frame+=6;draw();
+              if(!stride||!lamps.length)throw Error('Passo ou luz ausente');
+              frame+=7;draw();
+              if(stride||facing!==dir)throw Error('Direção perdida');
+            }
+          }
+        }""")
         browser.close()
         server.shutdown()
 
